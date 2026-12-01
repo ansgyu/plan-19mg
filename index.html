@@ -3,10 +3,177 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>내 첫 깃허브 사이트</title>
+  <title>Firebase 보호 사이트</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 680px;
+      margin: 60px auto;
+      padding: 0 20px;
+      line-height: 1.6;
+    }
+    .card {
+      border: 1px solid #d0d7de;
+      border-radius: 10px;
+      padding: 24px;
+    }
+    .row {
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    input {
+      width: 100%;
+      max-width: 320px;
+      padding: 10px 12px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    button {
+      padding: 10px 16px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .error {
+      color: #cf222e;
+      margin-top: 10px;
+      min-height: 24px;
+    }
+    #content-area {
+      display: none;
+    }
+  </style>
 </head>
 <body>
-  <h1>안녕하세요!</h1>
-  <p>GitHub Pages로 만든 첫 웹사이트입니다.</p>
+  <section id="login-card" class="card">
+    <h1>접근 인증</h1>
+    <p>Firebase 계정 비밀번호를 입력하면 보호된 콘텐츠를 불러옵니다.</p>
+    <form id="login-form">
+      <div class="row">
+        <label for="email-input">이메일</label>
+        <!-- 공용 비밀번호처럼 쓸 경우 고정 이메일을 넣고 hidden/readonly로 두어도 됩니다 -->
+        <input
+          type="email"
+          id="email-input"
+          placeholder="viewer@example.com"
+          autocomplete="email"
+          required
+        />
+      </div>
+      <div class="row">
+        <label for="pw-input">비밀번호</label>
+        <input
+          type="password"
+          id="pw-input"
+          placeholder="비밀번호 입력"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+      <button type="submit">로그인 및 확인</button>
+    </form>
+    <p id="error-msg" class="error" role="alert"></p>
+  </section>
+
+  <main id="content-area" class="card">
+    <h1 id="doc-title">불러오는 중...</h1>
+    <div id="doc-body"></div>
+    <hr style="margin: 24px 0;" />
+    <button type="button" id="logout-btn">로그아웃</button>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    // Firebase 콘솔 -> 프로젝트 설정 -> 내 앱에서 복사한 값으로 교체하세요.
+    const firebaseConfig = {
+      apiKey: "AIzaSyDoKMtWQflHZNubyKg7a-8ujfl76CCDRgI",
+      authDomain: "plan-19mg.firebaseapp.com",
+      projectId: "plan-19mg",
+      storageBucket: "plan-19mg.firebasestorage.app",
+      messagingSenderId: "17248240438",
+      appId: "1:17248240438:web:45fd1b06527ed409eba997",
+      measurementId: "G-F73R26DNW8"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const loginCard = document.getElementById("login-card");
+    const contentArea = document.getElementById("content-area");
+    const loginForm = document.getElementById("login-form");
+    const emailInput = document.getElementById("email-input");
+    const pwInput = document.getElementById("pw-input");
+    const errorMsg = document.getElementById("error-msg");
+    const docTitle = document.getElementById("doc-title");
+    const docBody = document.getElementById("doc-body");
+    const logoutBtn = document.getElementById("logout-btn");
+
+    async function loadProtectedContent() {
+      const snap = await getDoc(doc(db, "private_site", "main"));
+      if (!snap.exists()) {
+        docTitle.textContent = "데이터 없음";
+        docBody.textContent = "Firestore의 private_site/main 문서를 먼저 만들어 주세요.";
+        return;
+      }
+      const data = snap.data();
+      docTitle.textContent = data.title || "제목 없음";
+      docBody.textContent = data.body || "";
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        loginCard.style.display = "none";
+        contentArea.style.display = "block";
+        try {
+          await loadProtectedContent();
+        } catch (err) {
+          docTitle.textContent = "읽기 권한 오류";
+          docBody.textContent = "Firestore 보안 규칙을 확인해 주세요.";
+        }
+      } else {
+        contentArea.style.display = "none";
+        loginCard.style.display = "block";
+      }
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorMsg.textContent = "";
+
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          emailInput.value.trim(),
+          pwInput.value
+        );
+        pwInput.value = "";
+      } catch (err) {
+        errorMsg.textContent = "이메일 또는 비밀번호가 올바르지 않습니다.";
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+      docTitle.textContent = "";
+      docBody.textContent = "";
+    });
+  </script>
 </body>
 </html>
