@@ -3,101 +3,298 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>내 일정·메모 허브 - 대시보드</title>
+  <title>내 일정.메모 허브</title>
   <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #f6f8fa;
-      color: #1f2328;
-      margin: 0;
+    :root {
+      --bg-page: #0d1117;
+      --bg-card: #161b22;
+      --bg-elevated: #1c2128;
+      --bg-input: #0d1117;
+      --border-subtle: #30363d;
+      --border-focus: #58a6ff;
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --text-muted: #6e7681;
+      --accent: #238636;
+      --accent-hover: #2ea043;
+      --accent-soft: rgba(88, 166, 255, 0.14);
+      --accent-glow: rgba(88, 166, 255, 0.16);
+      --danger: #f85149;
     }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(88, 166, 255, 0.08), transparent 55%),
+        var(--bg-page);
+      color: var(--text-primary);
+      margin: 0;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
     #app-shell {
       display: none;
     }
+
     header {
-      background: #ffffff;
-      border-bottom: 1px solid #d0d7de;
+      background: rgba(22, 27, 34, 0.9);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-subtle);
       padding: 14px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 16px;
     }
-    .brand {
-      font-size: 18px;
-      font-weight: 700;
-      margin: 0;
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
     }
+
+    .brand-logo {
+      height: 36px;
+      width: auto;
+      max-width: 180px;
+      object-fit: contain;
+      display: block;
+    }
+
     .user-bar {
       display: flex;
       align-items: center;
       gap: 12px;
-      font-size: 14px;
-      color: #57606a;
+      font-size: 13.5px;
+      color: var(--text-secondary);
     }
-    button.logout {
-      padding: 6px 12px;
-      font-size: 13px;
-      background: #ffffff;
-      border: 1px solid #d0d7de;
-      border-radius: 6px;
+
+    button {
+      font-family: inherit;
       cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
     }
-    button.logout:hover {
-      background: #f3f4f6;
+
+    button:active {
+      transform: translateY(1px);
     }
+
+    .btn-ghost {
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+    }
+
+    .btn-ghost:hover {
+      border-color: #484f58;
+      background: #22272e;
+    }
+
     main {
-      max-width: 1040px;
-      margin: 28px auto;
+      max-width: 960px;
+      margin: 28px auto 48px;
       padding: 0 20px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
     }
-    .panel {
-      background: #ffffff;
-      border: 1px solid #d0d7de;
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .week-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .week-range {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .day-cell {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .day-cell:hover {
+      border-color: #484f58;
+      background: var(--bg-elevated);
+    }
+
+    .day-cell.is-selected {
+      background: var(--accent-soft);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .day-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .day-cell.is-sun .day-name {
+      color: #ff7b72;
+    }
+
+    .day-cell.is-sat .day-name {
+      color: #79c0ff;
+    }
+
+    .day-num {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .day-badge {
+      font-size: 11px;
+      color: var(--border-focus);
+      min-height: 15px;
+    }
+
+    .empty-box {
+      background: var(--bg-input);
+      border: 1px dashed var(--border-subtle);
       border-radius: 12px;
       padding: 20px;
-      min-height: 240px;
-    }
-    .panel h2 {
-      margin: 0 0 8px;
-      font-size: 17px;
-    }
-    .placeholder {
-      color: #6e7781;
+      color: var(--text-secondary);
       font-size: 14px;
-      border: 1px dashed #d0d7de;
-      border-radius: 8px;
-      padding: 16px;
-      margin-top: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      header {
+        padding: 12px 16px;
+      }
+
+      .card {
+        padding: 18px 16px;
+        border-radius: 14px;
+      }
+
+      .week-grid {
+        gap: 6px;
+      }
+
+      .day-cell {
+        padding: 10px 4px;
+        border-radius: 10px;
+      }
+
+      .day-num {
+        font-size: 14px;
+      }
+
+      #user-email {
+        display: none;
+      }
     }
   </style>
 </head>
 <body>
   <div id="app-shell">
     <header>
-      <h1 class="brand">내 일정·메모 허브</h1>
-      <div class="user-bar">
-        <span id="user-email"></span>
-        <button type="button" class="logout" id="logout-btn">로그아웃</button>
+      <div class="header-inner">
+        <a href="./app.html" class="brand-link" aria-label="홈으로 이동">
+          <img
+            src="./logo.svg"
+            class="brand-logo"
+          />
+        </a>
+        <div class="user-bar">
+          <span id="user-email"></span>
+          <button type="button" class="btn-ghost" id="logout-btn">로그아웃</button>
+        </div>
       </div>
     </header>
 
     <main>
-      <section class="panel" id="schedule-section">
-        <h2>일정 관리</h2>
-        <div class="placeholder">
-          일정 목록 및 추가 영역 (추후 구현)
+      <!-- 1. 주간 달력 (일 ~ 토) -->
+      <section class="card" id="weekly-calendar-section" aria-labelledby="week-heading">
+        <div class="section-head">
+          <h2 class="section-title" id="week-heading">주간 달력</h2>
+          <div class="week-controls">
+            <button type="button" class="btn-ghost" id="prev-week-btn" aria-label="이전 주">‹</button>
+            <span class="week-range" id="week-range-label"></span>
+            <button type="button" class="btn-ghost" id="next-week-btn" aria-label="다음 주">›</button>
+          </div>
+        </div>
+        <div class="week-grid" id="week-grid"></div>
+      </section>
+
+      <!-- 2. 일정 관리 -->
+      <section class="card" id="schedule-section" aria-labelledby="schedule-heading">
+        <div class="section-head">
+          <h2 class="section-title" id="schedule-heading">일정 관리</h2>
+        </div>
+        <div class="empty-box" id="schedule-placeholder">
+          선택한 날짜의 일정 관리 영역입니다. (추후 기능 연결)
         </div>
       </section>
 
-      <section class="panel" id="memo-section">
-        <h2>메모</h2>
-        <div class="placeholder">
-          메모 작성 및 목록 영역 (추후 구현)
+      <!-- 3. 메모 -->
+      <section class="card" id="memo-section" aria-labelledby="memo-heading">
+        <div class="section-head">
+          <h2 class="section-title" id="memo-heading">메모</h2>
+        </div>
+        <div class="empty-box" id="memo-placeholder">
+          메모 작성 및 목록 영역입니다. (추후 기능 연결)
         </div>
       </section>
     </main>
@@ -113,13 +310,12 @@
 
     // index.html과 동일한 Firebase 프로젝트 설정을 넣으세요.
     const firebaseConfig = {
-      apiKey: "AIzaSyDoKMtWQflHZNubyKg7a-8ujfl76CCDRgI",
-      authDomain: "plan-19mg.firebaseapp.com",
-      projectId: "plan-19mg",
-      storageBucket: "plan-19mg.firebasestorage.app",
-      messagingSenderId: "17248240438",
-      appId: "1:17248240438:web:45fd1b06527ed409eba997",
-      measurementId: "G-F73R26DNW8"
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -129,7 +325,14 @@
     const userEmail = document.getElementById("user-email");
     const logoutBtn = document.getElementById("logout-btn");
 
-    // 로그인되지 않은 사용자가 app.html에 직접 접근하면 로그인 화면으로 보냄
+    await auth.authStateReady();
+    if (!auth.currentUser) {
+      window.location.replace("./index.html");
+    } else {
+      userEmail.textContent = auth.currentUser.email || "로그인됨";
+      appShell.style.display = "block";
+    }
+
     onAuthStateChanged(auth, (user) => {
       if (!user) {
         window.location.replace("./index.html");
@@ -143,6 +346,91 @@
       await signOut(auth);
       window.location.replace("./index.html");
     });
+
+    // 주간 달력(일 ~ 토) 렌더링
+    const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+    const weekGrid = document.getElementById("week-grid");
+    const weekRangeLabel = document.getElementById("week-range-label");
+    const prevWeekBtn = document.getElementById("prev-week-btn");
+    const nextWeekBtn = document.getElementById("next-week-btn");
+
+    function startOfDay(date) {
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function startOfWeekSunday(date) {
+      const d = startOfDay(date);
+      d.setDate(d.getDate() - d.getDay());
+      return d;
+    }
+
+    function sameDay(a, b) {
+      return (
+        a.getFullYear() === b.getFullYear() &&
+        a.getMonth() === b.getMonth() &&
+        a.getDate() === b.getDate()
+      );
+    }
+
+    const today = startOfDay(new Date());
+    let selectedDate = new Date(today);
+    let currentWeekStart = startOfWeekSunday(today);
+
+    function renderWeek() {
+      weekGrid.innerHTML = "";
+
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(currentWeekStart);
+        d.setDate(currentWeekStart.getDate() + i);
+        days.push(d);
+      }
+
+      const first = days[0];
+      const last = days[6];
+      weekRangeLabel.textContent = `${first.getMonth() + 1}/${first.getDate()} – ${last.getMonth() + 1}/${last.getDate()}`;
+
+      days.forEach((d, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-cell";
+        if (idx === 0) btn.classList.add("is-sun");
+        if (idx === 6) btn.classList.add("is-sat");
+        if (sameDay(d, selectedDate)) btn.classList.add("is-selected");
+
+        const dayName = document.createElement("span");
+        dayName.className = "day-name";
+        dayName.textContent = DAY_NAMES[idx];
+
+        const dayNum = document.createElement("span");
+        dayNum.className = "day-num";
+        dayNum.textContent = d.getDate();
+
+        const dayBadge = document.createElement("span");
+        dayBadge.className = "day-badge";
+        dayBadge.textContent = sameDay(d, today) ? "오늘" : "";
+
+        btn.append(dayName, dayNum, dayBadge);
+        btn.addEventListener("click", () => {
+          selectedDate = d;
+          renderWeek();
+        });
+
+        weekGrid.appendChild(btn);
+      });
+    }
+
+    prevWeekBtn.addEventListener("click", () => {
+      currentWeekStart.setDate(currentWeekStart.getDate() - 7);
+      renderWeek();
+    });
+
+    nextWeekBtn.addEventListener("click", () => {
+      currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+      renderWeek();
+    });
+
+    renderWeek();
   </script>
 </body>
 </html>
