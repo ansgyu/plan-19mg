@@ -84,7 +84,6 @@
 
     button,
     input,
-    select,
     textarea {
       font-family: inherit;
     }
@@ -114,8 +113,8 @@
     }
 
     .btn-primary {
-      padding: 7px 12px;
-      font-size: 12.5px;
+      padding: 8px 13px;
+      font-size: 13px;
       font-weight: 600;
       color: #ffffff;
       background: var(--accent);
@@ -146,7 +145,7 @@
       margin: 22px auto 36px;
       padding: 0 20px;
       display: grid;
-      grid-template-columns: minmax(520px, 1.45fr) minmax(290px, 1fr) minmax(290px, 1fr);
+      grid-template-columns: minmax(520px, 1.45fr) minmax(300px, 1fr) minmax(300px, 1fr);
       gap: 18px;
       align-items: start;
     }
@@ -270,45 +269,50 @@
       color: var(--text-secondary);
       background: rgba(28, 33, 40, 0.55);
       white-space: nowrap;
-      height: 24px;
+      height: 22px;
       line-height: 1;
     }
 
     .slot-cell {
-      height: 24px;
+      height: 22px;
+    }
+
+    .slot-cell.is-empty {
+      cursor: pointer;
+    }
+
+    .slot-cell.is-empty:hover {
+      background: rgba(88, 166, 255, 0.08);
     }
 
     .event-chip {
       width: 100%;
       height: 100%;
-      min-height: 19px;
-      padding: 1px 5px;
-      border-radius: 5px;
-      border: 1px solid rgba(88, 166, 255, 0.35);
-      background: rgba(88, 166, 255, 0.14);
-      color: #cfe5ff;
-      font-size: 10.5px;
+      min-height: 18px;
+      padding: 3px 5px;
+      border-radius: 6px;
+      border: 1px solid var(--ev-border, rgba(88, 166, 255, 0.55));
+      background: var(--ev-bg, rgba(88, 166, 255, 0.22));
+      color: #f0f6fc;
+      font-size: 11px;
       font-weight: 600;
-      line-height: 1.15;
+      line-height: 1.2;
       display: flex;
       align-items: center;
       justify-content: center;
       text-align: center;
       overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+      word-break: break-word;
     }
 
     .event-chip:hover {
-      background: rgba(88, 166, 255, 0.24);
-      border-color: var(--border-focus);
+      filter: brightness(1.14);
     }
 
     .event-chip.is-active {
-      background: #1f6feb;
-      border-color: #79c0ff;
-      color: #ffffff;
-      box-shadow: 0 0 0 2px var(--accent-glow);
+      outline: 2px solid #ffffff;
+      outline-offset: -1px;
+      filter: brightness(1.18);
     }
 
     /* 일정 범위 탭 */
@@ -352,8 +356,9 @@
       text-align: left;
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--ev-color, #58a6ff);
       border-radius: 11px;
-      padding: 12px 14px;
+      padding: 11px 13px;
       color: var(--text-primary);
     }
 
@@ -364,9 +369,9 @@
 
     .schedule-meta {
       font-size: 12px;
-      color: #79c0ff;
+      color: var(--text-secondary);
       font-weight: 600;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .schedule-name {
@@ -378,7 +383,7 @@
       background: var(--bg-input);
       border: 1px solid var(--border-focus);
       border-radius: 12px;
-      padding: 16px;
+      padding: 15px;
     }
 
     .detail-top {
@@ -387,16 +392,34 @@
       align-items: center;
       gap: 8px;
       margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .detail-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .detail-badge {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-size: 11.5px;
       font-weight: 600;
-      color: #79c0ff;
-      background: rgba(88, 166, 255, 0.14);
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
       padding: 3px 8px;
       border-radius: 6px;
+    }
+
+    .color-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ev-color, #58a6ff);
+      display: inline-block;
     }
 
     .detail-title {
@@ -464,7 +487,7 @@
       margin-top: 10px;
     }
 
-    /* 입력 폼 스타일 */
+    /* 폼 & 색상 팔레트 */
     .quick-form {
       margin-top: 14px;
       padding-top: 14px;
@@ -472,6 +495,19 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+
+    .form-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-mode-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #79c0ff;
     }
 
     .form-grid-2 {
@@ -490,7 +526,6 @@
 
     input[type="text"],
     input[type="date"],
-    input[type="time"],
     textarea {
       width: 100%;
       padding: 8px 10px;
@@ -499,6 +534,11 @@
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
       border-radius: 8px;
+    }
+
+    input.time-24h {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
     }
 
     textarea {
@@ -513,10 +553,50 @@
       box-shadow: 0 0 0 2px var(--accent-glow);
     }
 
-    .status-note {
+    .color-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      padding: 0;
+      background: var(--swatch-color);
+    }
+
+    .color-swatch.is-selected {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.45);
+    }
+
+    .color-custom {
+      width: 34px;
+      height: 26px;
+      padding: 1px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      background: var(--bg-input);
+      cursor: pointer;
+    }
+
+    .form-error {
       font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 8px;
+      color: var(--danger);
+      min-height: 16px;
+    }
+
+    .form-btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .form-btn-row .btn-primary {
+      flex: 1;
     }
 
     @media (max-width: 1120px) {
@@ -563,7 +643,7 @@
     </header>
 
     <main class="workspace">
-      <!-- 1열: 주간 시간표 (일~토 × 6시~23:30, 시간 라벨 6~23) -->
+      <!-- 1열: 주간 시간표 (일~토 × 6시~23:30, 라벨 6~23) -->
       <section class="card" aria-labelledby="timetable-heading">
         <div class="section-head">
           <h2 class="section-title" id="timetable-heading">주간 시간표</h2>
@@ -577,10 +657,9 @@
         <div class="timetable-wrap">
           <table class="timetable" id="timetable"></table>
         </div>
-        <div class="status-note" id="sync-status">Firestore 연결 대기 중...</div>
       </section>
 
-      <!-- 2열: 일정 (오늘 / 내일까지 / 이번 주 또는 선택된 일정 상세 + 새 일정 추가) -->
+      <!-- 2열: 일정 (오늘 / 내일까지 / 이번 주 또는 선택된 일정 상세 + 추가/수정 폼) -->
       <section class="card" aria-labelledby="schedule-heading">
         <div class="section-head">
           <h2 class="section-title" id="schedule-heading">일정</h2>
@@ -589,35 +668,67 @@
         <div id="schedule-body"></div>
 
         <form class="quick-form" id="schedule-form">
+          <div class="form-head-row">
+            <span class="form-mode-label" id="form-mode-label">새 일정 추가</span>
+            <button type="button" class="btn-ghost" id="cancel-edit-btn" style="display:none;">수정 취소</button>
+          </div>
+
           <div>
             <label class="field-label" for="sch-title">일정 제목</label>
             <input type="text" id="sch-title" placeholder="예: 프로젝트 회의" required />
           </div>
+
           <div class="form-grid-2">
             <div>
               <label class="field-label" for="sch-date">날짜</label>
               <input type="date" id="sch-date" required />
             </div>
             <div>
-              <label class="field-label" for="sch-start">시작 시간</label>
-              <input type="time" id="sch-start" value="10:00" step="1800" required />
-            </div>
-          </div>
-          <div class="form-grid-2">
-            <div>
-              <label class="field-label" for="sch-end">종료 시간 (선택)</label>
-              <input type="time" id="sch-end" step="1800" />
-            </div>
-            <div>
               <label class="field-label" for="sch-detail">상세 내용</label>
               <input type="text" id="sch-detail" placeholder="선택 입력" />
             </div>
           </div>
-          <button type="submit" class="btn-primary">일정 추가</button>
+
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="sch-start">시작 시간 (24시, 예: 07:00)</label>
+              <input
+                type="text"
+                id="sch-start"
+                class="time-24h"
+                inputmode="numeric"
+                placeholder="14:00"
+                maxlength="5"
+                required
+              />
+            </div>
+            <div>
+              <label class="field-label" for="sch-end">종료 시간 (선택, 예: 11:30)</label>
+              <input
+                type="text"
+                id="sch-end"
+                class="time-24h"
+                inputmode="numeric"
+                placeholder="15:30"
+                maxlength="5"
+              />
+            </div>
+          </div>
+
+          <div>
+            <span class="field-label">박스 색상</span>
+            <div class="color-picker-row" id="color-picker-row"></div>
+          </div>
+
+          <div class="form-error" id="form-error"></div>
+
+          <div class="form-btn-row">
+            <button type="submit" class="btn-primary" id="schedule-submit-btn">일정 추가</button>
+          </div>
         </form>
       </section>
 
-      <!-- 3열: 메모 (기본 메모 또는 선택된 일정의 관련 메모 + 새 메모 추가) -->
+      <!-- 3열: 메모 (기본 메모 또는 선택된 일정의 관련 메모 + 추가) -->
       <section class="card" aria-labelledby="memo-heading">
         <div class="section-head">
           <h2 class="section-title" id="memo-heading">메모</h2>
@@ -651,6 +762,7 @@
       getFirestore,
       collection,
       addDoc,
+      updateDoc,
       deleteDoc,
       doc,
       onSnapshot,
@@ -675,9 +787,17 @@
     const appShell = document.getElementById("app-shell");
     const userEmail = document.getElementById("user-email");
     const logoutBtn = document.getElementById("logout-btn");
-    const syncStatus = document.getElementById("sync-status");
 
     const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+    const PRESET_COLORS = [
+      "#388bfd",
+      "#2ea043",
+      "#a371f7",
+      "#d29922",
+      "#f85149",
+      "#39d353",
+      "#db61a2"
+    ];
 
     // 6시 ~ 23:30 (30분 단위 슬롯, 라벨은 6 ~ 23 정시만 표시)
     const HALF_HOUR_SLOTS = [];
@@ -685,12 +805,14 @@
       HALF_HOUR_SLOTS.push({
         key: `${String(h).padStart(2, "0")}:00`,
         minutes: h * 60,
+        endMinutes: h * 60 + 30,
         hourLabel: String(h),
         isHourStart: true
       });
       HALF_HOUR_SLOTS.push({
         key: `${String(h).padStart(2, "0")}:30`,
         minutes: h * 60 + 30,
+        endMinutes: h * 60 + 60,
         hourLabel: "",
         isHourStart: false
       });
@@ -717,39 +839,79 @@
       return `${y}-${m}-${day}`;
     }
 
+    function minutesToHHMM(totalMin) {
+      const clamped = Math.max(0, Math.min(24 * 60, totalMin));
+      const h = Math.floor(clamped / 60);
+      const m = clamped % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    // 24시간제 입력 정규화 (예: "7:0" / "0700" / "14:30" -> "07:00" / "14:30")
+    function normalize24hTime(raw) {
+      if (!raw) return null;
+      const cleaned = raw.trim();
+      let h;
+      let m;
+
+      if (/^\d{1,2}:\d{1,2}$/.test(cleaned)) {
+        [h, m] = cleaned.split(":").map(Number);
+      } else if (/^\d{3,4}$/.test(cleaned)) {
+        m = Number(cleaned.slice(-2));
+        h = Number(cleaned.slice(0, -2));
+      } else {
+        return null;
+      }
+
+      if (h === 24 && m === 0) return "24:00";
+      if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
     function timeToMinutes(hhmm) {
-      if (!hhmm || !hhmm.includes(":")) return null;
-      const [h, m] = hhmm.split(":").map(Number);
-      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      const norm = normalize24hTime(hhmm);
+      if (!norm) return null;
+      const [h, m] = norm.split(":").map(Number);
       return h * 60 + m;
     }
 
     function formatTimeRange(sch) {
-      if (sch.endTime && sch.endTime.trim()) {
-        return `${sch.startTime}~${sch.endTime}`;
+      const startNorm = normalize24hTime(sch.startTime) || sch.startTime;
+      const endNorm = normalize24hTime(sch.endTime);
+      if (endNorm) {
+        return `${startNorm}~${endNorm}`;
       }
-      return sch.startTime;
+      return startNorm;
     }
 
-    // 슬롯(30분)에 일정이 걸치는지 판정
-    // - endTime이 있으면 [startMin, endMin) 구간에 포함되는 슬롯에 표시
-    // - endTime이 없으면 startMin이 속한 30분 슬롯 [slot.minutes, slot.minutes + 30)에 표시
-    function isScheduleInSlot(sch, slot) {
+    function getScheduleSpanMinutes(sch) {
       const startMin = timeToMinutes(sch.startTime);
-      if (startMin === null) return false;
-
+      if (startMin === null) return null;
       const endMin = timeToMinutes(sch.endTime);
       if (endMin !== null && endMin > startMin) {
-        return slot.minutes >= startMin && slot.minutes < endMin;
+        return { startMin, endMin };
       }
-      return startMin >= slot.minutes && startMin < slot.minutes + 30;
+      // 종료 시간이 없으면 해당 30분 슬롯 기준 구간으로 간주
+      const slotStart = Math.floor(startMin / 30) * 30;
+      return { startMin: slotStart, endMin: slotStart + 30 };
+    }
+
+    // Hex 색상을 rgba 문자열로 변환
+    function hexToRgba(hex, alpha) {
+      const clean = (hex || "#388bfd").replace("#", "");
+      if (clean.length !== 6) return `rgba(56, 139, 253, ${alpha})`;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
     const today = startOfDay(new Date());
     const tomorrow = addDays(today, 1);
     let currentWeekStart = startOfWeekSunday(today);
     let selectedScheduleId = null;
+    let editingScheduleId = null;
     let scheduleRange = "today";
+    let selectedColor = PRESET_COLORS[0];
 
     let currentUser = null;
     let schedules = [];
@@ -767,11 +929,16 @@
     const memoBody = document.getElementById("memo-body");
 
     const scheduleForm = document.getElementById("schedule-form");
+    const formModeLabel = document.getElementById("form-mode-label");
+    const cancelEditBtn = document.getElementById("cancel-edit-btn");
+    const scheduleSubmitBtn = document.getElementById("schedule-submit-btn");
     const schTitleInput = document.getElementById("sch-title");
     const schDateInput = document.getElementById("sch-date");
     const schStartInput = document.getElementById("sch-start");
     const schEndInput = document.getElementById("sch-end");
     const schDetailInput = document.getElementById("sch-detail");
+    const colorPickerRow = document.getElementById("color-picker-row");
+    const formError = document.getElementById("form-error");
 
     const memoForm = document.getElementById("memo-form");
     const memoTitleInput = document.getElementById("memo-title");
@@ -779,6 +946,69 @@
     const memoSubmitBtn = document.getElementById("memo-submit-btn");
 
     schDateInput.value = toDateKey(today);
+
+    function renderColorPicker() {
+      colorPickerRow.innerHTML = "";
+      PRESET_COLORS.forEach((hex) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `color-swatch${selectedColor.toLowerCase() === hex.toLowerCase() ? " is-selected" : ""}`;
+        btn.style.setProperty("--swatch-color", hex);
+        btn.setAttribute("aria-label", `색상 ${hex}`);
+        btn.addEventListener("click", () => {
+          selectedColor = hex;
+          customInput.value = hex;
+          renderColorPicker();
+        });
+        colorPickerRow.appendChild(btn);
+      });
+
+      const customInput = document.createElement("input");
+      customInput.type = "color";
+      customInput.className = "color-custom";
+      customInput.value = /^#[0-9a-fA-F]{6}$/.test(selectedColor) ? selectedColor : "#388bfd";
+      customInput.title = "직접 색상 선택";
+      customInput.addEventListener("input", (e) => {
+        selectedColor = e.target.value;
+        renderColorPicker();
+      });
+      colorPickerRow.appendChild(customInput);
+    }
+
+    function setFormCreateMode(defaultDateKey, defaultStart, defaultEnd) {
+      editingScheduleId = null;
+      formModeLabel.textContent = "새 일정 추가";
+      cancelEditBtn.style.display = "none";
+      scheduleSubmitBtn.textContent = "일정 추가";
+      formError.textContent = "";
+
+      schTitleInput.value = "";
+      schDetailInput.value = "";
+      if (defaultDateKey) schDateInput.value = defaultDateKey;
+      schStartInput.value = defaultStart || "";
+      schEndInput.value = defaultEnd || "";
+    }
+
+    function setFormEditMode(sch) {
+      editingScheduleId = sch.id;
+      formModeLabel.textContent = `일정 수정 · ${sch.title}`;
+      cancelEditBtn.style.display = "inline-block";
+      scheduleSubmitBtn.textContent = "수정 저장";
+      formError.textContent = "";
+
+      schTitleInput.value = sch.title || "";
+      schDateInput.value = sch.dateKey || toDateKey(today);
+      schStartInput.value = normalize24hTime(sch.startTime) || sch.startTime || "";
+      schEndInput.value = normalize24hTime(sch.endTime) || "";
+      schDetailInput.value = sch.detail || "";
+      selectedColor = sch.color || PRESET_COLORS[0];
+      renderColorPicker();
+      schTitleInput.focus();
+    }
+
+    cancelEditBtn.addEventListener("click", () => {
+      setFormCreateMode();
+    });
 
     function formatKoreanDate(dateKey) {
       const [y, m, d] = dateKey.split("-").map(Number);
@@ -794,11 +1024,55 @@
         .replace(/"/g, "&quot;");
     }
 
+    // 연속 30분 슬롯을 rowspan으로 병합해 렌더링
     function renderTimetable() {
       const days = Array.from({ length: 7 }, (_, i) => addDays(currentWeekStart, i));
       const first = days[0];
       const last = days[6];
       weekRangeLabel.textContent = `${first.getMonth() + 1}/${first.getDate()} – ${last.getMonth() + 1}/${last.getDate()}`;
+
+      const numSlots = HALF_HOUR_SLOTS.length;
+      const numDays = days.length;
+
+      // 각 셀 [row][col] 상태: null(빈 칸), { type: 'skip' }(병합으로 덮인 칸), { type: 'event', sch, span }
+      const grid = Array.from({ length: numSlots }, () => Array(numDays).fill(null));
+
+      days.forEach((d, colIdx) => {
+        const dk = toDateKey(d);
+        const daySchedules = schedules
+          .filter((ev) => ev.dateKey === dk)
+          .map((ev) => ({ ev, spanInfo: getScheduleSpanMinutes(ev) }))
+          .filter((item) => item.spanInfo !== null)
+          .sort((a, b) => a.spanInfo.startMin - b.spanInfo.startMin);
+
+        for (let rowIdx = 0; rowIdx < numSlots; rowIdx++) {
+          if (grid[rowIdx][colIdx]) continue;
+          const slot = HALF_HOUR_SLOTS[rowIdx];
+
+          const matched = daySchedules.find(
+            ({ spanInfo }) => spanInfo.startMin < slot.endMinutes && spanInfo.endMin > slot.minutes
+          );
+
+          if (!matched) continue;
+
+          let span = 0;
+          for (let r = rowIdx; r < numSlots; r++) {
+            const s = HALF_HOUR_SLOTS[r];
+            if (matched.spanInfo.startMin < s.endMinutes && matched.spanInfo.endMin > s.minutes) {
+              span++;
+            } else {
+              break;
+            }
+          }
+
+          if (span > 0) {
+            grid[rowIdx][colIdx] = { type: "event", sch: matched.ev, span };
+            for (let r = rowIdx + 1; r < rowIdx + span; r++) {
+              grid[r][colIdx] = { type: "skip" };
+            }
+          }
+        }
+      });
 
       let html = "<thead><tr><th class='col-time'></th>";
       days.forEach((d, idx) => {
@@ -811,19 +1085,30 @@
       });
       html += "</tr></thead><tbody>";
 
-      HALF_HOUR_SLOTS.forEach((slot) => {
+      HALF_HOUR_SLOTS.forEach((slot, rowIdx) => {
         const rowCls = slot.isHourStart ? " class='is-hour-start'" : "";
         html += `<tr${rowCls}><th class="time-label" scope="row">${slot.hourLabel}</th>`;
-        days.forEach((d) => {
+
+        days.forEach((d, colIdx) => {
+          const cell = grid[rowIdx][colIdx];
+          if (cell && cell.type === "skip") {
+            return;
+          }
+
           const dk = toDateKey(d);
-          const found = schedules.find((ev) => ev.dateKey === dk && isScheduleInSlot(ev, slot));
-          if (found) {
-            const activeCls = found.id === selectedScheduleId ? " is-active" : "";
-            html += `<td class="slot-cell"><button type="button" class="event-chip${activeCls}" data-id="${found.id}">${escapeHtml(found.title)}</button></td>`;
+          if (cell && cell.type === "event") {
+            const { sch, span } = cell;
+            const color = sch.color || PRESET_COLORS[0];
+            const activeCls = sch.id === selectedScheduleId ? " is-active" : "";
+            const rowspanAttr = span > 1 ? ` rowspan="${span}"` : "";
+            const styleAttr = `style="--ev-bg:${hexToRgba(color, 0.28)};--ev-border:${hexToRgba(color, 0.8)};"`;
+            html += `<td class="slot-cell"${rowspanAttr}><button type="button" class="event-chip${activeCls}" data-id="${sch.id}" ${styleAttr}>${escapeHtml(sch.title)}</button></td>`;
           } else {
-            html += `<td class="slot-cell" data-date="${dk}" data-time="${slot.key}"></td>`;
+            const nextEndStr = minutesToHHMM(slot.minutes + 30);
+            html += `<td class="slot-cell is-empty" data-date="${dk}" data-start="${slot.key}" data-end="${nextEndStr}" title="${dk} ${slot.key}~${nextEndStr} 일정 추가"></td>`;
           }
         });
+
         html += "</tr>";
       });
 
@@ -831,19 +1116,18 @@
       timetableEl.innerHTML = html;
 
       timetableEl.querySelectorAll(".event-chip").forEach((btn) => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
           const id = btn.dataset.id;
           selectedScheduleId = selectedScheduleId === id ? null : id;
           renderAll();
         });
       });
 
-      // 빈 30분 칸 클릭 시 새 일정 날짜·시작시간 자동 세팅
-      timetableEl.querySelectorAll(".slot-cell[data-date]").forEach((cell) => {
+      // 빈 30분 칸 클릭 시 해당 날짜·30분 구간으로 폼 시간 자동 설정
+      timetableEl.querySelectorAll(".slot-cell.is-empty").forEach((cell) => {
         cell.addEventListener("click", () => {
-          schDateInput.value = cell.dataset.date;
-          schStartInput.value = cell.dataset.time;
-          schEndInput.value = "";
+          setFormCreateMode(cell.dataset.date, cell.dataset.start, cell.dataset.end);
           schTitleInput.focus();
         });
       });
@@ -853,25 +1137,35 @@
       const selected = schedules.find((s) => s.id === selectedScheduleId);
 
       if (selected) {
+        const color = selected.color || PRESET_COLORS[0];
         scheduleHeaderRight.innerHTML = `<button type="button" class="btn-ghost" id="back-to-list-btn">목록으로</button>`;
         document.getElementById("back-to-list-btn").addEventListener("click", () => {
           selectedScheduleId = null;
+          if (editingScheduleId === selected.id) setFormCreateMode();
           renderAll();
         });
 
         scheduleBody.innerHTML = `
-          <div class="detail-box">
+          <div class="detail-box" style="--ev-color:${color};border-color:${hexToRgba(color, 0.85)};">
             <div class="detail-top">
-              <span class="detail-badge">${formatKoreanDate(selected.dateKey)} · ${escapeHtml(formatTimeRange(selected))}</span>
-              <button type="button" class="btn-danger-ghost" id="delete-schedule-btn">삭제</button>
+              <span class="detail-badge"><span class="color-dot"></span>${formatKoreanDate(selected.dateKey)} · ${escapeHtml(formatTimeRange(selected))}</span>
+              <div class="detail-actions">
+                <button type="button" class="btn-ghost" id="edit-schedule-btn">수정</button>
+                <button type="button" class="btn-danger-ghost" id="delete-schedule-btn">삭제</button>
+              </div>
             </div>
             <h3 class="detail-title">${escapeHtml(selected.title)}</h3>
             <p class="detail-desc">${escapeHtml(selected.detail || "등록된 상세 내용이 없습니다.")}</p>
           </div>
         `;
 
+        document.getElementById("edit-schedule-btn").addEventListener("click", () => {
+          setFormEditMode(selected);
+        });
+
         document.getElementById("delete-schedule-btn").addEventListener("click", async () => {
           if (!currentUser) return;
+          if (editingScheduleId === selected.id) setFormCreateMode();
           await deleteDoc(doc(db, "users", currentUser.uid, "schedules", selected.id));
           selectedScheduleId = null;
           renderAll();
@@ -918,7 +1212,7 @@
       }
 
       scheduleBody.innerHTML = `<div class="item-list">${filtered.map((s) => `
-        <button type="button" class="schedule-item" data-id="${s.id}">
+        <button type="button" class="schedule-item" data-id="${s.id}" style="--ev-color:${s.color || PRESET_COLORS[0]};">
           <div class="schedule-meta">${formatKoreanDate(s.dateKey)} · ${escapeHtml(formatTimeRange(s))}</div>
           <div class="schedule-name">${escapeHtml(s.title)}</div>
         </button>
@@ -998,11 +1292,12 @@
       const memoCol = collection(db, "users", currentUser.uid, "memos");
 
       const firstSchRef = await addDoc(schCol, {
-        title: "오전 계획 점검",
+        title: "점심·오후 미팅",
         dateKey: toDateKey(today),
-        startTime: "10:00",
-        endTime: "11:30",
-        detail: "10:00~11:30 구간 일정 테스트\n- 주간 목표 확인\n- 우선순위 정리",
+        startTime: "11:30",
+        endTime: "13:00",
+        detail: "11:30~13:00 연속 구간 일정 예시",
+        color: "#388bfd",
         createdAt: serverTimestamp()
       });
 
@@ -1012,6 +1307,7 @@
         startTime: "20:00",
         endTime: "",
         detail: "시작 시간만 지정한 일정 예시",
+        color: "#2ea043",
         createdAt: serverTimestamp()
       });
 
@@ -1023,8 +1319,8 @@
       });
 
       await addDoc(memoCol, {
-        title: "오전 점검 메모",
-        body: "10:00~11:30 회의 준비 체크리스트",
+        title: "미팅 메모",
+        body: "11:30~13:00 안건 정리",
         scheduleId: firstSchRef.id,
         createdAt: serverTimestamp()
       });
@@ -1033,27 +1329,53 @@
     scheduleForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentUser) return;
+      formError.textContent = "";
 
       const title = schTitleInput.value.trim();
       const dateKey = schDateInput.value;
-      const startTime = schStartInput.value;
-      const endTime = schEndInput.value;
+      const startNorm = normalize24hTime(schStartInput.value);
+      const rawEnd = schEndInput.value.trim();
+      const endNorm = rawEnd ? normalize24hTime(rawEnd) : "";
       const detail = schDetailInput.value.trim();
 
-      if (!title || !dateKey || !startTime) return;
+      if (!title || !dateKey) {
+        formError.textContent = "제목과 날짜를 입력해 주세요.";
+        return;
+      }
+      if (!startNorm) {
+        formError.textContent = "시작 시간은 00:00~23:59 형식(예: 14:00)으로 입력해 주세요.";
+        return;
+      }
+      if (rawEnd && !endNorm) {
+        formError.textContent = "종료 시간은 24시간제 HH:MM 형식(예: 15:30)으로 입력해 주세요.";
+        return;
+      }
+      if (endNorm && timeToMinutes(endNorm) <= timeToMinutes(startNorm)) {
+        formError.textContent = "종료 시간은 시작 시간보다 늦어야 합니다.";
+        return;
+      }
 
-      await addDoc(collection(db, "users", currentUser.uid, "schedules"), {
+      const payload = {
         title,
         dateKey,
-        startTime,
-        endTime: endTime || "",
+        startTime: startNorm,
+        endTime: endNorm || "",
         detail,
-        createdAt: serverTimestamp()
-      });
+        color: selectedColor
+      };
 
-      schTitleInput.value = "";
-      schEndInput.value = "";
-      schDetailInput.value = "";
+      const colRef = collection(db, "users", currentUser.uid, "schedules");
+
+      if (editingScheduleId) {
+        await updateDoc(doc(db, "users", currentUser.uid, "schedules", editingScheduleId), payload);
+        setFormCreateMode();
+      } else {
+        await addDoc(colRef, {
+          ...payload,
+          createdAt: serverTimestamp()
+        });
+        setFormCreateMode();
+      }
     });
 
     memoForm.addEventListener("submit", async (e) => {
@@ -1079,18 +1401,14 @@
       if (unsubSchedules) unsubSchedules();
       if (unsubMemos) unsubMemos();
 
-      syncStatus.textContent = "Firestore 실시간 동기화 중...";
-
       unsubSchedules = onSnapshot(
         collection(db, "users", uid, "schedules"),
         (snap) => {
           schedules = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          syncStatus.textContent = `Firestore 연결됨 · 일정 ${schedules.length}건`;
           renderAll();
         },
         (err) => {
           console.error(err);
-          syncStatus.textContent = "일정 불러오기 오류 (보안 규칙 확인 필요)";
         }
       );
 
@@ -1105,6 +1423,8 @@
         }
       );
     }
+
+    renderColorPicker();
 
     await auth.authStateReady();
     if (!auth.currentUser) {
