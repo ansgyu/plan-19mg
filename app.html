@@ -17,8 +17,8 @@
       --text-muted: #6e7681;
       --accent: #238636;
       --accent-hover: #2ea043;
-      --accent-soft: rgba(88, 166, 255, 0.14);
-      --accent-glow: rgba(88, 166, 255, 0.16);
+      --accent-soft: rgba(88, 166, 255, 0.16);
+      --accent-glow: rgba(88, 166, 255, 0.22);
       --danger: #f85149;
     }
 
@@ -42,17 +42,17 @@
     }
 
     header {
-      background: rgba(22, 27, 34, 0.9);
+      background: rgba(22, 27, 34, 0.92);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border-subtle);
-      padding: 14px 24px;
+      padding: 12px 24px;
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 20;
     }
 
     .header-inner {
-      max-width: 960px;
+      max-width: 1440px;
       margin: 0 auto;
       display: flex;
       justify-content: space-between;
@@ -67,7 +67,7 @@
     }
 
     .brand-logo {
-      height: 36px;
+      height: 34px;
       width: auto;
       max-width: 180px;
       object-fit: contain;
@@ -93,8 +93,8 @@
     }
 
     .btn-ghost {
-      padding: 7px 12px;
-      font-size: 13px;
+      padding: 6px 11px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--text-primary);
       background: var(--bg-elevated);
@@ -107,20 +107,22 @@
       background: #22272e;
     }
 
-    main {
-      max-width: 960px;
-      margin: 28px auto 48px;
+    /* 3열 메인 레이아웃: 주간 시간표 | 일정 | 메모 */
+    .workspace {
+      max-width: 1440px;
+      margin: 22px auto 36px;
       padding: 0 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 22px;
+      display: grid;
+      grid-template-columns: minmax(520px, 1.45fr) minmax(290px, 1fr) minmax(290px, 1fr);
+      gap: 18px;
+      align-items: start;
     }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
-      padding: 24px;
+      padding: 20px;
       box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
     }
 
@@ -128,14 +130,14 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 18px;
+      gap: 10px;
+      margin-bottom: 14px;
       flex-wrap: wrap;
     }
 
     .section-title {
       margin: 0;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       letter-spacing: -0.015em;
     }
@@ -143,104 +145,306 @@
     .week-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
-    }
-
-    .week-range {
-      font-size: 13.5px;
-      color: var(--text-secondary);
-      min-width: 120px;
-      text-align: center;
-    }
-
-    .week-grid {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .day-cell {
-      background: var(--bg-input);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 12px 8px;
-      text-align: center;
-      color: var(--text-primary);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
       gap: 6px;
     }
 
-    .day-cell:hover {
+    .week-range {
+      font-size: 13px;
+      color: var(--text-secondary);
+      min-width: 112px;
+      text-align: center;
+    }
+
+    /* 주간 시간표 그리드 (6시 ~ 24시, 30분 단위, 시간 표시는 정시 1시간 간격) */
+    .timetable-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      background: var(--bg-input);
+    }
+
+    .timetable {
+      width: 100%;
+      min-width: 500px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .timetable th,
+    .timetable td {
+      border-bottom: 1px dashed #21262d;
+      border-right: 1px solid #21262d;
+      padding: 2px 4px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    /* 정시(:00) 행 상단은 실선으로 구분해 1시간 단위 가독성 확보 */
+    .timetable tr.is-hour-start th,
+    .timetable tr.is-hour-start td {
+      border-top: 1px solid #30363d;
+    }
+
+    .timetable tr.is-end-hour th,
+    .timetable tr.is-end-hour td {
+      border-top: 1px solid #30363d;
+      border-bottom: none;
+    }
+
+    .timetable th:last-child,
+    .timetable td:last-child {
+      border-right: none;
+    }
+
+    .timetable thead th {
+      background: var(--bg-elevated);
+      padding: 8px 4px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-subtle);
+      border-top: none;
+    }
+
+    .timetable thead th.col-time {
+      width: 46px;
+      color: var(--text-muted);
+      font-size: 11.5px;
+    }
+
+    .timetable thead th.is-sun {
+      color: #ff7b72;
+    }
+
+    .timetable thead th.is-sat {
+      color: #79c0ff;
+    }
+
+    .timetable thead th.is-today {
+      background: rgba(88, 166, 255, 0.12);
+      color: var(--text-primary);
+    }
+
+    .day-sub {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .time-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: rgba(28, 33, 40, 0.55);
+      white-space: nowrap;
+      height: 24px;
+      line-height: 1;
+    }
+
+    .end-hour-label {
+      height: 22px;
+      background: rgba(28, 33, 40, 0.75);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .end-hour-cell {
+      height: 22px;
+      background: rgba(13, 17, 23, 0.65);
+    }
+
+    .slot-cell {
+      height: 24px;
+    }
+
+    .event-chip {
+      width: 100%;
+      height: 100%;
+      min-height: 19px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid rgba(88, 166, 255, 0.35);
+      background: rgba(88, 166, 255, 0.13);
+      color: #cfe5ff;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .event-chip:hover {
+      background: rgba(88, 166, 255, 0.22);
+      border-color: var(--border-focus);
+    }
+
+    .event-chip.is-active {
+      background: #1f6feb;
+      border-color: #79c0ff;
+      color: #ffffff;
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    /* 일정 범위 탭 (오늘 / 내일까지 / 이번 주) */
+    .filter-tabs {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .filter-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 6px;
+    }
+
+    .filter-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .filter-tab.is-active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* 일정 목록 & 상세 카드 */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .schedule-item {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 12px 14px;
+      color: var(--text-primary);
+    }
+
+    .schedule-item:hover {
       border-color: #484f58;
       background: var(--bg-elevated);
     }
 
-    .day-cell.is-selected {
-      background: var(--accent-soft);
-      border-color: var(--border-focus);
-      box-shadow: 0 0 0 2px var(--accent-glow);
-    }
-
-    .day-name {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-
-    .day-cell.is-sun .day-name {
-      color: #ff7b72;
-    }
-
-    .day-cell.is-sat .day-name {
+    .schedule-meta {
+      font-size: 12px;
       color: #79c0ff;
+      font-weight: 600;
+      margin-bottom: 4px;
     }
 
-    .day-num {
+    .schedule-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .detail-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-focus);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .detail-badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #79c0ff;
+      background: rgba(88, 166, 255, 0.14);
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+
+    .detail-title {
+      margin: 0 0 8px;
       font-size: 16px;
       font-weight: 700;
     }
 
-    .day-badge {
-      font-size: 11px;
-      color: var(--border-focus);
-      min-height: 15px;
+    .detail-desc {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      white-space: pre-line;
     }
 
-    .empty-box {
+    /* 메모 영역 */
+    .memo-mode-tag {
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .memo-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 13px 14px;
+    }
+
+    .memo-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: var(--text-primary);
+    }
+
+    .memo-card-body {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      white-space: pre-line;
+    }
+
+    .empty-state {
       background: var(--bg-input);
       border: 1px dashed var(--border-subtle);
-      border-radius: 12px;
-      padding: 20px;
-      color: var(--text-secondary);
-      font-size: 14px;
+      border-radius: 11px;
+      padding: 20px 14px;
       text-align: center;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
     }
 
     @media (max-width: 640px) {
       header {
         padding: 12px 16px;
       }
-
+      .workspace {
+        padding: 0 14px;
+      }
       .card {
-        padding: 18px 16px;
-        border-radius: 14px;
+        padding: 16px;
       }
-
-      .week-grid {
-        gap: 6px;
-      }
-
-      .day-cell {
-        padding: 10px 4px;
-        border-radius: 10px;
-      }
-
-      .day-num {
-        font-size: 14px;
-      }
-
       #user-email {
         display: none;
       }
@@ -254,6 +458,7 @@
         <a href="./app.html" class="brand-link" aria-label="홈으로 이동">
           <img
             src="./logo.svg"
+            alt="내 일정.메모 허브 로고"
             class="brand-logo"
           />
         </a>
@@ -264,38 +469,39 @@
       </div>
     </header>
 
-    <main>
-      <!-- 1. 주간 달력 (일 ~ 토) -->
-      <section class="card" id="weekly-calendar-section" aria-labelledby="week-heading">
+    <main class="workspace">
+      <!-- 1열: 주간 시간표 (일~토 × 6시~24시 30분 단위, 라벨은 정시 1시간 간격) -->
+      <section class="card" aria-labelledby="timetable-heading">
         <div class="section-head">
-          <h2 class="section-title" id="week-heading">주간 달력</h2>
+          <h2 class="section-title" id="timetable-heading">주간 시간표</h2>
           <div class="week-controls">
             <button type="button" class="btn-ghost" id="prev-week-btn" aria-label="이전 주">‹</button>
             <span class="week-range" id="week-range-label"></span>
             <button type="button" class="btn-ghost" id="next-week-btn" aria-label="다음 주">›</button>
           </div>
         </div>
-        <div class="week-grid" id="week-grid"></div>
+
+        <div class="timetable-wrap">
+          <table class="timetable" id="timetable"></table>
+        </div>
       </section>
 
-      <!-- 2. 일정 관리 -->
-      <section class="card" id="schedule-section" aria-labelledby="schedule-heading">
+      <!-- 2열: 일정 (기본: 오늘 / 내일까지 / 이번 주, 블록 클릭 시 상세 보기) -->
+      <section class="card" aria-labelledby="schedule-heading">
         <div class="section-head">
-          <h2 class="section-title" id="schedule-heading">일정 관리</h2>
+          <h2 class="section-title" id="schedule-heading">일정</h2>
+          <div id="schedule-header-right"></div>
         </div>
-        <div class="empty-box" id="schedule-placeholder">
-          선택한 날짜의 일정 관리 영역입니다. (추후 기능 연결)
-        </div>
+        <div id="schedule-body"></div>
       </section>
 
-      <!-- 3. 메모 -->
-      <section class="card" id="memo-section" aria-labelledby="memo-heading">
+      <!-- 3열: 메모 (기본 메모 / 블록 클릭 시 관련 메모) -->
+      <section class="card" aria-labelledby="memo-heading">
         <div class="section-head">
           <h2 class="section-title" id="memo-heading">메모</h2>
+          <span class="memo-mode-tag" id="memo-mode-tag">기본 메모</span>
         </div>
-        <div class="empty-box" id="memo-placeholder">
-          메모 작성 및 목록 영역입니다. (추후 기능 연결)
-        </div>
+        <div id="memo-body"></div>
       </section>
     </main>
   </div>
@@ -348,90 +554,288 @@
       window.location.replace("./index.html");
     });
 
-    // 주간 달력(일 ~ 토) 렌더링
+    // -----------------------------
+    // 주간 시간표 (6~24시, 30분 슬롯, 시간 라벨은 1시간 단위)
+    // -----------------------------
     const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
-    const weekGrid = document.getElementById("week-grid");
-    const weekRangeLabel = document.getElementById("week-range-label");
-    const prevWeekBtn = document.getElementById("prev-week-btn");
-    const nextWeekBtn = document.getElementById("next-week-btn");
 
-    function startOfDay(date) {
-      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    // 06:00부터 23:30까지 30분 단위 슬롯 생성 (hourLabel은 정시일 때만 "6", "7" ... 표시)
+    const HALF_HOUR_SLOTS = [];
+    for (let h = 6; h < 24; h++) {
+      HALF_HOUR_SLOTS.push({
+        key: `${String(h).padStart(2, "0")}:00`,
+        hourLabel: String(h),
+        isHourStart: true
+      });
+      HALF_HOUR_SLOTS.push({
+        key: `${String(h).padStart(2, "0")}:30`,
+        hourLabel: "",
+        isHourStart: false
+      });
     }
 
-    function startOfWeekSunday(date) {
-      const d = startOfDay(date);
-      d.setDate(d.getDate() - d.getDay());
-      return d;
+    function startOfDay(d) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
     }
 
-    function sameDay(a, b) {
-      return (
-        a.getFullYear() === b.getFullYear() &&
-        a.getMonth() === b.getMonth() &&
-        a.getDate() === b.getDate()
-      );
+    function addDays(d, n) {
+      const next = new Date(d);
+      next.setDate(next.getDate() + n);
+      return startOfDay(next);
+    }
+
+    function startOfWeekSunday(d) {
+      return addDays(d, -d.getDay());
+    }
+
+    function toDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
     }
 
     const today = startOfDay(new Date());
-    let selectedDate = new Date(today);
+    const tomorrow = addDays(today, 1);
     let currentWeekStart = startOfWeekSunday(today);
+    let selectedScheduleId = null;
+    let scheduleRange = "today";
 
-    function renderWeek() {
-      weekGrid.innerHTML = "";
-
-      const days = [];
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(currentWeekStart);
-        d.setDate(currentWeekStart.getDate() + i);
-        days.push(d);
+    // 화면 동작 확인용 예시 데이터 (추후 Firestore 컬렉션으로 교체)
+    const sampleSchedules = [
+      {
+        id: "sch-1",
+        dateKey: toDateKey(today),
+        slot: "10:00",
+        title: "주간 계획 점검",
+        detail: "이번 주 우선순위 업무 정리 및 마감 일정 체크\n- 디자인 시안 확인\n- 기능 명세 정리",
+        relatedMemos: [
+          { title: "주간 점검 체크리스트", body: "1. 로그인·대시보드 레이아웃 확정\n2. Firestore 데이터 구조 설계" }
+        ]
+      },
+      {
+        id: "sch-2",
+        dateKey: toDateKey(today),
+        slot: "20:00",
+        title: "개인 공부",
+        detail: "Firebase Firestore 보안 규칙 및 쿼리 구조 복습",
+        relatedMemos: [
+          { title: "공부 메모", body: "users/{uid}/schedules 경로로 사용자별 데이터 분리하기" }
+        ]
+      },
+      {
+        id: "sch-3",
+        dateKey: toDateKey(tomorrow),
+        slot: "14:00",
+        title: "자료 정리",
+        detail: "다음 주 회의 참고 자료 요약본 작성",
+        relatedMemos: []
+      },
+      {
+        id: "sch-4",
+        dateKey: toDateKey(addDays(currentWeekStart, 5)),
+        slot: "18:00",
+        title: "운동",
+        detail: "러닝 30분 + 스트레칭",
+        relatedMemos: [
+          { title: "운동 루틴", body: "준비운동 5분 후 페이스 유지하며 30분 달리기" }
+        ]
       }
+    ];
 
+    const defaultMemos = [
+      {
+        title: "빠른 메모",
+        body: "시간표의 [내용] 블록을 누르면 해당 일정의 상세 내용과 연결된 메모가 여기에 표시됩니다."
+      },
+      {
+        title: "아이디어 노트",
+        body: "- 일정 추가/수정 모달 붙이기\n- 기본 메모 작성 및 고정 기능 추가"
+      }
+    ];
+
+    const timetableEl = document.getElementById("timetable");
+    const weekRangeLabel = document.getElementById("week-range-label");
+    const prevWeekBtn = document.getElementById("prev-week-btn");
+    const nextWeekBtn = document.getElementById("next-week-btn");
+    const scheduleHeaderRight = document.getElementById("schedule-header-right");
+    const scheduleBody = document.getElementById("schedule-body");
+    const memoModeTag = document.getElementById("memo-mode-tag");
+    const memoBody = document.getElementById("memo-body");
+
+    function renderTimetable() {
+      const days = Array.from({ length: 7 }, (_, i) => addDays(currentWeekStart, i));
       const first = days[0];
       const last = days[6];
       weekRangeLabel.textContent = `${first.getMonth() + 1}/${first.getDate()} – ${last.getMonth() + 1}/${last.getDate()}`;
 
+      let html = "<thead><tr><th class='col-time'></th>";
       days.forEach((d, idx) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "day-cell";
-        if (idx === 0) btn.classList.add("is-sun");
-        if (idx === 6) btn.classList.add("is-sat");
-        if (sameDay(d, selectedDate)) btn.classList.add("is-selected");
+        const cls = [
+          idx === 0 ? "is-sun" : "",
+          idx === 6 ? "is-sat" : "",
+          toDateKey(d) === toDateKey(today) ? "is-today" : ""
+        ].filter(Boolean).join(" ");
+        html += `<th class="${cls}">${DAY_NAMES[idx]}<span class="day-sub">${d.getDate()}</span></th>`;
+      });
+      html += "</tr></thead><tbody>";
 
-        const dayName = document.createElement("span");
-        dayName.className = "day-name";
-        dayName.textContent = DAY_NAMES[idx];
-
-        const dayNum = document.createElement("span");
-        dayNum.className = "day-num";
-        dayNum.textContent = d.getDate();
-
-        const dayBadge = document.createElement("span");
-        dayBadge.className = "day-badge";
-        dayBadge.textContent = sameDay(d, today) ? "오늘" : "";
-
-        btn.append(dayName, dayNum, dayBadge);
-        btn.addEventListener("click", () => {
-          selectedDate = d;
-          renderWeek();
+      HALF_HOUR_SLOTS.forEach((s) => {
+        const rowCls = s.isHourStart ? " class='is-hour-start'" : "";
+        html += `<tr${rowCls}><th class="time-label" scope="row">${s.hourLabel}</th>`;
+        days.forEach((d) => {
+          const dk = toDateKey(d);
+          const found = sampleSchedules.find((ev) => ev.dateKey === dk && ev.slot === s.key);
+          if (found) {
+            const activeCls = found.id === selectedScheduleId ? " is-active" : "";
+            html += `<td class="slot-cell"><button type="button" class="event-chip${activeCls}" data-id="${found.id}">${found.title}</button></td>`;
+          } else {
+            html += `<td class="slot-cell"></td>`;
+          }
         });
+        html += "</tr>";
+      });
 
-        weekGrid.appendChild(btn);
+      // 하단 종료 시각(24시) 행
+      html += `<tr class="is-end-hour"><th class="end-hour-label" scope="row">24</th>`;
+      days.forEach(() => {
+        html += `<td class="end-hour-cell"></td>`;
+      });
+      html += "</tr>";
+
+      html += "</tbody>";
+      timetableEl.innerHTML = html;
+
+      timetableEl.querySelectorAll(".event-chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.id;
+          selectedScheduleId = selectedScheduleId === id ? null : id;
+          renderAll();
+        });
       });
     }
 
+    function formatKoreanDate(dateKey) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${m}/${d} (${DAY_NAMES[dt.getDay()]})`;
+    }
+
+    function renderSchedulePanel() {
+      const selected = sampleSchedules.find((s) => s.id === selectedScheduleId);
+
+      if (selected) {
+        scheduleHeaderRight.innerHTML = `<button type="button" class="btn-ghost" id="back-to-list-btn">목록으로</button>`;
+        document.getElementById("back-to-list-btn").addEventListener("click", () => {
+          selectedScheduleId = null;
+          renderAll();
+        });
+
+        scheduleBody.innerHTML = `
+          <div class="detail-box">
+            <span class="detail-badge">${formatKoreanDate(selected.dateKey)} · ${selected.slot}</span>
+            <h3 class="detail-title">${selected.title}</h3>
+            <p class="detail-desc">${selected.detail || "등록된 상세 내용이 없습니다."}</p>
+          </div>
+        `;
+        return;
+      }
+
+      scheduleHeaderRight.innerHTML = `
+        <div class="filter-tabs" role="tablist">
+          <button type="button" class="filter-tab ${scheduleRange === "today" ? "is-active" : ""}" data-range="today">오늘</button>
+          <button type="button" class="filter-tab ${scheduleRange === "tomorrow" ? "is-active" : ""}" data-range="tomorrow">내일까지</button>
+          <button type="button" class="filter-tab ${scheduleRange === "week" ? "is-active" : ""}" data-range="week">이번 주</button>
+        </div>
+      `;
+
+      scheduleHeaderRight.querySelectorAll(".filter-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          scheduleRange = tab.dataset.range;
+          renderSchedulePanel();
+        });
+      });
+
+      const weekStartKey = toDateKey(startOfWeekSunday(today));
+      const weekEndKey = toDateKey(addDays(startOfWeekSunday(today), 6));
+      const todayKey = toDateKey(today);
+      const tomorrowKey = toDateKey(tomorrow);
+
+      const filtered = sampleSchedules.filter((s) => {
+        if (scheduleRange === "today") return s.dateKey === todayKey;
+        if (scheduleRange === "tomorrow") return s.dateKey >= todayKey && s.dateKey <= tomorrowKey;
+        return s.dateKey >= weekStartKey && s.dateKey <= weekEndKey;
+      });
+
+      if (filtered.length === 0) {
+        scheduleBody.innerHTML = `<div class="empty-state">해당 기간에 등록된 일정이 없습니다.</div>`;
+        return;
+      }
+
+      scheduleBody.innerHTML = `<div class="item-list">${filtered.map((s) => `
+        <button type="button" class="schedule-item" data-id="${s.id}">
+          <div class="schedule-meta">${formatKoreanDate(s.dateKey)} · ${s.slot}</div>
+          <div class="schedule-name">${s.title}</div>
+        </button>
+      `).join("")}</div>`;
+
+      scheduleBody.querySelectorAll(".schedule-item").forEach((item) => {
+        item.addEventListener("click", () => {
+          selectedScheduleId = item.dataset.id;
+          renderAll();
+        });
+      });
+    }
+
+    function renderMemoPanel() {
+      const selected = sampleSchedules.find((s) => s.id === selectedScheduleId);
+
+      if (selected) {
+        memoModeTag.textContent = `관련 메모 · ${selected.title}`;
+        const list = selected.relatedMemos || [];
+        if (list.length === 0) {
+          memoBody.innerHTML = `<div class="empty-state">이 일정에 연결된 메모가 없습니다.</div>`;
+          return;
+        }
+        memoBody.innerHTML = `<div class="item-list">${list.map((m) => `
+          <article class="memo-card">
+            <h3 class="memo-card-title">${m.title}</h3>
+            <p class="memo-card-body">${m.body}</p>
+          </article>
+        `).join("")}</div>`;
+        return;
+      }
+
+      memoModeTag.textContent = "기본 메모";
+      if (defaultMemos.length === 0) {
+        memoBody.innerHTML = `<div class="empty-state">기본 메모가 없습니다.</div>`;
+        return;
+      }
+      memoBody.innerHTML = `<div class="item-list">${defaultMemos.map((m) => `
+        <article class="memo-card">
+          <h3 class="memo-card-title">${m.title}</h3>
+          <p class="memo-card-body">${m.body}</p>
+        </article>
+      `).join("")}</div>`;
+    }
+
+    function renderAll() {
+      renderTimetable();
+      renderSchedulePanel();
+      renderMemoPanel();
+    }
+
     prevWeekBtn.addEventListener("click", () => {
-      currentWeekStart.setDate(currentWeekStart.getDate() - 7);
-      renderWeek();
+      currentWeekStart = addDays(currentWeekStart, -7);
+      renderTimetable();
     });
 
     nextWeekBtn.addEventListener("click", () => {
-      currentWeekStart.setDate(currentWeekStart.getDate() + 7);
-      renderWeek();
+      currentWeekStart = addDays(currentWeekStart, 7);
+      renderTimetable();
     });
 
-    renderWeek();
+    renderAll();
   </script>
 </body>
 </html>
