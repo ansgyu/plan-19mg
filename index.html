@@ -136,6 +136,16 @@
       flex-shrink: 0;
       object-fit: contain;
     }
+
+    .dark-autofill:-webkit-autofill,
+    .dark-autofill:-webkit-autofill:hover,
+    .dark-autofill:-webkit-autofill:focus,
+    .dark-autofill:-webkit-autofill:active {
+      -webkit-box-shadow: 0 0 0 1000px var(--bg-input) inset;
+      -webkit-text-fill-color: var(--text-primary);
+      caret-color: var(--text-primary);
+      transition: background-color 9999s ease-in-out 0s;
+    }
   </style>
 </head>
 <body>
@@ -157,6 +167,7 @@
           id="email-input"
           placeholder="이메일 입력"
           autocomplete="email"
+          class="dark-autofill"
           required
         />
       </div>
