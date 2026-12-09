@@ -22,13 +22,13 @@ h3{font-size:15px;margin:0 0 12px}
 .zone-bar small{font-weight:400;font-size:13px}
 .zone-input{border:1px solid var(--line)}
 .zone-input .zone-bar{background:#e9edf5;color:#444}
-.zone-input .zone-body{padding:20px;display:grid;gap:14px}
+.zone-input .zone-body{padding:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .zone-result{border:2px solid var(--p);margin-top:44px}
 .zone-result .zone-bar{background:var(--p);color:#fff}
 .zone-result .zone-bar small{opacity:.85}
 .zone-result .zone-body{background:#f7f9ff;padding:20px}
 
-.card{background:#fafbfe;border:1px solid var(--line);border-radius:12px;padding:22px}
+.card{min-width:0;background:#fafbfe;border:1px solid var(--line);border-radius:12px;padding:22px}
 .block{background:#fff;border:1px solid #dfe6fb;border-radius:12px;padding:20px;margin-bottom:14px}
 .block:last-child{margin-bottom:0}
 .step{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--pl);color:var(--p);font-weight:bold;margin-right:8px}
@@ -42,17 +42,17 @@ button:focus-visible,.file-label:focus-within,select:focus-visible{outline:2px s
 input[type=file]{display:none}
 .file-name{font-weight:bold;color:var(--p);margin-top:10px;word-break:break-all}
 select{padding:10px;border:1px solid #dce1ea;border-radius:8px;background:#fff;font-size:14px;min-width:0;width:100%}
-.field{display:flex;flex-direction:column;gap:6px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .field label{font-size:13px;color:#666}
 .sheet-row{margin-top:16px}
-.mapping{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.mapping{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
 .status{font-size:13px;color:var(--mut);margin-top:12px;min-height:1em}
 .success{color:#16834a}.error{color:#d33}
 .preview-info{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:18px 0 8px;font-size:13px;color:#666}
 .range-info{padding:11px 13px;border-radius:8px;background:#f4f7ff;color:var(--p);font-size:13px;margin-top:10px}
 
 /* 엑셀 미리보기 */
-.preview-wrap{width:100%;max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fff}
+.preview-wrap{width:100%;max-width:100%;max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fff}
 .preview-wrap .empty{padding:26px;color:#999;text-align:center}
 .preview-table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap;user-select:none}
 .preview-table th,.preview-table td{min-width:85px;height:32px;padding:6px 10px;text-align:left;border-right:1px solid #e8ebf0;border-bottom:1px solid #e8ebf0}
@@ -73,7 +73,7 @@ select{padding:10px;border:1px solid #dce1ea;border-radius:8px;background:#fff;f
 /* 결과 */
 .empty-result{padding:44px 20px;text-align:center;color:#8791a8}
 #resultBody{display:none}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .stat{background:#f5f7fc;border-radius:10px;padding:16px}
 .stat-label{color:var(--mut);font-size:13px;margin-bottom:6px}
 .stat-value{font-size:22px;font-weight:bold;font-variant-numeric:tabular-nums}
@@ -108,7 +108,7 @@ body{padding:20px 12px 48px}
 .card{padding:16px}
 .zone-input .zone-body,.zone-result .zone-body{padding:12px}
 .zone-bar{padding:12px 16px}
-.stats,.mapping{grid-template-columns:1fr}
+.stats,.mapping{grid-template-columns:minmax(0,1fr)}
 .action-row{flex-direction:column}
 h1{font-size:22px}
 }
