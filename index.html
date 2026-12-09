@@ -241,6 +241,30 @@ h1{font-size:22px}
             </div>
 
             <div class="block">
+                <h3>내 원점수로 등급·백분위 확인</h3>
+                <div class="mapping">
+                    <div class="field">
+                        <label for="myRawScore">자신의 원점수 (0~50점)</label>
+                        <input id="myRawScore" type="number" min="0" max="50" step="1"
+                            inputmode="numeric" placeholder="원점수를 입력하세요."
+                            style="padding:11px 12px;border:1px solid #dce1ea;border-radius:8px;font-size:15px">
+                    </div>
+                    <div class="field" style="justify-content:end">
+                        <button type="button" id="myScoreButton" onclick="estimateMyScore()">예상 등급·백분위 확인</button>
+                    </div>
+                </div>
+                <div id="myScoreResult" style="display:none;margin-top:16px">
+                    <div class="stats">
+                        <div class="stat"><div class="stat-label">예상 표준점수</div><div class="stat-value" id="myStandardScore">-</div></div>
+                        <div class="stat"><div class="stat-label">예상 등급</div><div class="stat-value" id="myGrade">-</div></div>
+                        <div class="stat"><div class="stat-label">예상 백분위</div><div class="stat-value" id="myPercentile">-</div></div>
+                    </div>
+                    <div id="myScoreWarning"></div>
+                </div>
+                <p class="note">분석된 원점수-표준점수 추정 관계와 표준점수별 응시자 분포를 이용한 예상 결과입니다.</p>
+            </div>
+
+            <div class="block">
                 <h3>원점수별 예상 표준점수</h3>
                 <div class="chips" id="conversionTable"></div>
                 <p class="note">파란색으로 표시된 칸은 위에서 추정한 등급컷 원점수입니다.</p>
@@ -265,6 +289,7 @@ h1{font-size:22px}
 <script>
 const $ = id => document.getElementById(id);
 const EMPTY_PREVIEW = '<div class="empty">엑셀 파일을 업로드하면 표가 표시됩니다.</div>';
+let currentAnalysis = null;
 
 const mkPanel = roles => ({
     workbook: null, rows: [], selectedRange: null,
@@ -652,6 +677,15 @@ function runAnalysis() {
         }
         $("conversionTable").innerHTML = chips;
 
+        // 원점수 입력 계산에 사용할 분석 결과를 보관한다.
+        currentAnalysis = {
+            rawMean, rawStd, grades, distribution, total, allowedRawScores,
+            nearestAllowedRawScore
+        };
+        $("myRawScore").value = "";
+        $("myScoreResult").style.display = "none";
+        $("myScoreWarning").innerHTML = "";
+
         const maxRatio = Math.max(...distribution.map(row => row.count / total * 100));
         let cumulative = 0;
         $("distributionTable").innerHTML = distribution.map(row => {
@@ -668,6 +702,75 @@ function runAnalysis() {
         $("resultZone").scrollIntoView({ behavior: "smooth" });
     } catch (error) {
         status.innerHTML = '<span class="error">' + error.message + '</span>';
+    }
+}
+
+// ---------- 입력 원점수의 예상 등급·백분위 ----------
+function estimateMyScore() {
+    const result = $("myScoreResult");
+    const warning = $("myScoreWarning");
+    warning.innerHTML = "";
+
+    if (!currentAnalysis) {
+        $("analysisStatus").innerHTML = '<span class="error">먼저 엑셀 자료 분석을 실행하세요.</span>';
+        return;
+    }
+
+    const raw = Number($("myRawScore").value);
+    if ($("myRawScore").value.trim() === "" || !Number.isInteger(raw) || raw < 0 || raw > 50) {
+        warning.innerHTML = '<div class="warning-box">원점수는 0점부터 50점까지의 정수로 입력하세요.</div>';
+        result.style.display = "block";
+        return;
+    }
+
+    const { rawMean, rawStd, grades, distribution, total } = currentAnalysis;
+    if (rawStd <= 0 || !Number.isFinite(rawStd)) {
+        warning.innerHTML = '<div class="warning-box">원점수-표준점수 변환값을 계산할 수 없습니다. 자료를 확인하세요.</div>';
+        result.style.display = "block";
+        return;
+    }
+
+    // 기존 분석에서 사용한 표준점수 변환식과 동일한 반올림 규칙을 적용한다.
+    const standard = Math.floor(50 + 10 * (raw - rawMean) / rawStd + 0.5);
+
+    // 등급컷은 1~9등급 순서로 비교한다. 해당 컷을 충족하는 첫 등급을 선택한다.
+    let grade = 9;
+    for (const row of grades) {
+        if (standard >= row.score) {
+            grade = row.grade;
+            break;
+        }
+    }
+
+    // 평가원 백분위 산식: (자신보다 낮은 점수 인원 + 동점자 인원/2) / 전체 인원 * 100
+    const lowerCount = distribution
+        .filter(row => row.score < standard)
+        .reduce((sum, row) => sum + row.count, 0);
+    const sameCount = distribution
+        .filter(row => row.score === standard)
+        .reduce((sum, row) => sum + row.count, 0);
+    const percentile = Math.floor(((lowerCount + sameCount / 2) / total) * 100 + 0.5);
+
+    $("myStandardScore").textContent = standard + "점";
+    $("myGrade").textContent = grade + "등급";
+    $("myPercentile").textContent = percentile;
+    result.style.display = "block";
+
+    // 추정 등급컷 원점수와 1점 이하 차이면 선형 역산 오차로 결과가 달라질 수 있음을 알린다.
+    const nearbyCuts = grades
+        .map(row => {
+            const estimatedRaw = rawMean + (row.score - 50) * rawStd / 10;
+            return { grade: row.grade, raw: estimatedRaw };
+        })
+        .filter(row => Math.abs(raw - row.raw) <= 1);
+
+    if (nearbyCuts.length) {
+        const details = nearbyCuts
+            .map(row => `${row.grade}등급컷 추정 원점수(${row.raw.toFixed(2)}점)와 ${Math.abs(raw - row.raw).toFixed(2)}점 차이`)
+            .join(", ");
+        warning.innerHTML = `<div class="warning-box"><strong>주의: 등급 추정 오차 가능성</strong><br>입력한 원점수가 ${details}입니다. 현재 변환은 최고·최저 표준점수를 기준으로 한 선형 역산이므로 실제 원점수와 표준점수의 대응 관계가 다를 수 있습니다. 특히 등급 경계 부근에서는 실제 등급이 예상과 달라질 가능성이 있습니다.</div>`;
+    } else {
+        warning.innerHTML = '<p class="note">입력 원점수가 추정 등급컷 원점수에서 1점 이내에 해당하지 않습니다. 다만 전체 변환이 추정치이므로 실제 성적과 차이가 날 수 있습니다.</p>';
     }
 }
 
@@ -696,6 +799,10 @@ function resetAll() {
     });
 
     $("analysisStatus").textContent = "";
+    currentAnalysis = null;
+    $("myRawScore").value = "";
+    $("myScoreResult").style.display = "none";
+    $("myScoreWarning").innerHTML = "";
     $("resultBody").style.display = "none";
     $("resultEmpty").style.display = "block";
     ["total", "mean", "std", "rawMean", "rawStd", "modelName"].forEach(id => $(id).textContent = "-");
