@@ -1,249 +1,1563 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CENTRAL HUB | 로그인</title>
-  <style>
-    :root {
-      --bg-page: #0d1117;
-      --bg-card: #161b22;
-      --bg-input: #0d1117;
-      --border-subtle: #30363d;
-      --border-focus: #58a6ff;
-      --text-primary: #e6edf3;
-      --text-secondary: #8b949e;
-      --accent: #238636;
-      --accent-hover: #2ea043;
-      --accent-glow: rgba(88, 166, 255, 0.16);
-      --danger: #f85149;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수능 원점수 등급컷 추정기</title>
 
-    * {
-      box-sizing: border-box;
-    }
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 30px 16px;
+    background: #f4f6fa;
+    color: #222;
+    font-family: Arial, "Malgun Gothic", sans-serif;
+}
+
+.container {
+    max-width: 1050px;
+    margin: auto;
+}
+
+header {
+    margin-bottom: 28px;
+}
+
+h1 {
+    font-size: 27px;
+    margin-bottom: 8px;
+}
+
+h2 {
+    font-size: 19px;
+    margin: 0 0 18px;
+}
+
+h3 {
+    font-size: 15px;
+    margin: 18px 0 10px;
+}
+
+.subtitle {
+    color: #777;
+    font-size: 14px;
+}
+
+.card {
+    background: white;
+    padding: 24px;
+    border-radius: 14px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+}
+
+.section-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 27px;
+    height: 27px;
+    border-radius: 8px;
+    background: #eaf0ff;
+    color: #315efb;
+    font-weight: bold;
+    margin-right: 8px;
+}
+
+.upload-area {
+    border: 1.5px dashed #cbd2df;
+    border-radius: 11px;
+    padding: 22px;
+    text-align: center;
+    background: #fafbfe;
+}
+
+.upload-area p {
+    color: #777;
+    font-size: 13px;
+    margin: 8px 0 14px;
+}
+
+button, .file-label {
+    background: #315efb;
+    color: white;
+    border: none;
+    padding: 11px 17px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    display: inline-block;
+}
+
+button:hover, .file-label:hover {
+    background: #244bd0;
+}
+
+button:disabled {
+    background: #aab5ce;
+    cursor: not-allowed;
+}
+
+input[type="file"] {
+    display: none;
+}
+
+select {
+    padding: 10px;
+    border: 1px solid #dce1ea;
+    border-radius: 8px;
+    background: white;
+    min-width: 0;
+    font-size: 14px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: 1;
+}
+
+.field label {
+    font-size: 13px;
+    color: #666;
+}
+
+.sheet-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.sheet-row select {
+    flex: 1;
+}
+
+.status {
+    font-size: 13px;
+    color: #777;
+    margin-top: 13px;
+}
+
+.success {
+    color: #16834a;
+}
+
+.error {
+    color: #d33;
+}
+
+.preview-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0 10px;
+    font-size: 13px;
+    color: #666;
+}
+
+.preview-wrap {
+    width: 100%;
+    max-height: 420px;
+    overflow: auto;
+    border: 1px solid #e2e6ed;
+    border-radius: 9px;
+    position: relative;
+}
+
+.preview-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.preview-table th,
+.preview-table td {
+    min-width: 85px;
+    height: 34px;
+    padding: 7px 10px;
+    text-align: left;
+    border-right: 1px solid #e8ebf0;
+    border-bottom: 1px solid #e8ebf0;
+}
+
+.preview-table th {
+    background: #f0f3f9;
+    color: #555;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    text-align: center;
+}
+
+.preview-table .row-number {
+    background: #f0f3f9;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 45px;
+    text-align: center;
+}
+
+.preview-table th:first-child {
+    left: 0;
+    z-index: 3;
+}
+
+.preview-table td {
+    cursor: crosshair;
+    background: white;
+}
+
+.preview-table td.selected {
+    background: #dce7ff;
+    outline: 1px solid #7195ff;
+    outline-offset: -1px;
+}
+
+.preview-table td.range-start {
+    background: #b8ceff;
+}
+
+.preview-table td:hover {
+    background: #edf2ff;
+}
+
+.range-info {
+    padding: 13px;
+    border-radius: 8px;
+    background: #f4f7ff;
+    color: #315efb;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+.mapping {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.mapping .field select {
+    width: 100%;
+}
+
+.action-row {
+    display: flex;
+    gap: 9px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+
+.secondary {
+    background: #eef1f6;
+    color: #444;
+}
+
+.secondary:hover {
+    background: #dfe4ed;
+}
+
+.primary {
+    width: 100%;
+    margin-top: 12px;
+    padding: 15px;
+    font-size: 16px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.stat {
+    background: #f5f7fc;
+    border-radius: 10px;
+    padding: 17px;
+}
+
+.stat-label {
+    color: #777;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.stat-value {
+    font-size: 23px;
+    font-weight: bold;
+}
+
+table.result-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.result-table th,
+.result-table td {
+    padding: 12px 8px;
+    text-align: center;
+    border-bottom: 1px solid #eee;
+}
+
+.result-table th {
+    background: #f5f7fc;
+    font-weight: 600;
+}
+
+.result-table tr:hover {
+    background: #f8faff;
+}
+
+.highlight {
+    color: #315efb;
+    font-weight: bold;
+}
+
+.note {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #777;
+    margin-top: 14px;
+}
+
+.result-section {
+    display: none;
+}
+
+.warning-box {
+    background: #fff8e9;
+    color: #85621b;
+    border-radius: 9px;
+    padding: 14px;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-top: 15px;
+}
+
+.file-name {
+    font-weight: bold;
+    color: #315efb;
+    font-size: 14px;
+    margin-top: 10px;
+    word-break: break-all;
+}
+
+@media(max-width:650px) {
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background:
-        radial-gradient(circle at top, rgba(88, 166, 255, 0.08), transparent 55%),
-        var(--bg-page);
-      color: var(--text-primary);
-      margin: 0;
-      display: grid;
-      place-items: center;
-      min-height: 100vh;
-      padding: 28px 20px;
-      line-height: 1.5;
+        padding: 20px 12px;
     }
 
-    .login-box {
-      width: 100%;
-      max-width: 27em;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: 36px 32px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-      place-items: center;
+    .card {
+        padding: 18px;
     }
 
-    .brand-header {
-      display: flex;
-      justify-content: center;
-      margin-bottom: 14px;
+    .stats {
+        grid-template-columns: 1fr;
+    }
+
+    .mapping {
+        grid-template-columns: 1fr;
     }
 
     h1 {
-      margin: 0;
-      font-size: 21px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
+        font-size: 22px;
     }
-
-    p.desc {
-      margin: 0 0 28px;
-      color: var(--text-secondary);
-      font-size: 14px;
-    }
-
-    .field {
-      margin-bottom: 26px;
-      width: 20em;
-    }
-
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-bottom: 8px;
-    }
-
-    input {
-      width: 100%;
-      padding: 12px 14px;
-      font-size: 15px;
-      color: var(--text-primary);
-      background: var(--bg-input);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    input::placeholder {
-      color: #6e7681;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: var(--border-focus);
-      box-shadow: 0 0 0 3px var(--accent-glow);
-    }
-
-    button {
-      width: 100%;
-      margin-top: 8px;
-      padding: 12px 16px;
-      font-size: 15px;
-      font-weight: 600;
-      color: #ffffff;
-      background: var(--accent);
-      border: 1px solid rgba(240, 246, 252, 0.1);
-      border-radius: 10px;
-      cursor: pointer;
-      transition: background-color 0.15s ease, transform 0.08s ease;
-    }
-
-    button:hover {
-      background: var(--accent-hover);
-    }
-
-    button:active {
-      transform: translateY(1px);
-    }
-
-    .error {
-      color: var(--danger);
-      font-size: 13.5px;
-      margin: 14px 0 0;
-      min-height: 20px;
-    }
-
-    .brand-logo {
-      width: 60%;
-      flex-shrink: 0;
-      object-fit: contain;
-    }
-
-    .dark-autofill:-webkit-autofill,
-    .dark-autofill:-webkit-autofill:hover,
-    .dark-autofill:-webkit-autofill:focus,
-    .dark-autofill:-webkit-autofill:active {
-      -webkit-box-shadow: 0 0 0 1000px var(--bg-input) inset;
-      -webkit-text-fill-color: var(--text-primary);
-      caret-color: var(--text-primary);
-      transition: background-color 9999s ease-in-out 0s;
-    }
-  </style>
+}
+</style>
 </head>
+
 <body>
-  <section class="login-box">
-    <div class="brand-header">
-      <img
-        src="./logo.svg"
-        class="brand-logo"
-      />
+
+<div class="container">
+
+<header>
+    <h1>수능 원점수 등급컷 추정기</h1>
+    <div class="subtitle">
+        표준점수 분포를 이용한 원점수 등급컷 역추정
+    </div>
+</header>
+
+
+<!-- ================================= -->
+<!-- 1. 등급컷 파일 -->
+<!-- ================================= -->
+
+<div class="card" id="gradePanel">
+
+    <h2>
+        <span class="section-number">1</span>
+        등급컷 자료
+    </h2>
+
+    <div class="upload-area">
+        <div>등급컷이 포함된 엑셀 파일을 선택하세요.</div>
+        <p>파일 형식: XLSX, XLS</p>
+
+        <label class="file-label" for="gradeFile">
+            엑셀 파일 선택
+        </label>
+
+        <input type="file" id="gradeFile" accept=".xlsx,.xls">
+
+        <div class="file-name" id="gradeFileName">
+            선택된 파일 없음
+        </div>
     </div>
 
-    <p class="desc">등록된 이메일 계정으로 로그인하세요</p>
+    <div class="sheet-row">
+        <div class="field">
+            <label>워크시트 선택</label>
+            <select id="gradeSheet" disabled>
+                <option>파일을 먼저 선택하세요.</option>
+            </select>
+        </div>
+    </div>
 
-    <form id="login-form">
-      <div class="field">
-        <label for="email-input">이메일</label>
-        <input
-          type="email"
-          id="email-input"
-          placeholder="이메일 입력"
-          autocomplete="email"
-          class="dark-autofill"
-          required
-        />
-      </div>
-      <div class="field">
-        <label for="pw-input">비밀번호</label>
-        <input
-          type="password"
-          id="pw-input"
-          placeholder="비밀번호 입력"
-          autocomplete="current-password"
-          required
-        />
-      </div>
-      <button type="submit" style="margin-top: 1.5em">로그인</button>
-    </form>
+    <div class="preview-info">
+        <strong>엑셀 미리보기</strong>
+        <span>마우스를 드래그하여 영역을 선택하세요.</span>
+    </div>
 
-    <p id="error-msg" class="error" role="alert"></p>
-  </section>
+    <div class="preview-wrap" id="gradePreview">
+        <div style="padding:25px;color:#999;text-align:center">
+            엑셀 파일을 업로드하면 표가 표시됩니다.
+        </div>
+    </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import {
-      getAuth,
-      signInWithEmailAndPassword,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    <div class="range-info" id="gradeRange">
+        선택된 범위: 없음
+    </div>
 
-    // 본인 Firebase 프로젝트 설정으로 교체하세요.
-    const firebaseConfig = {
-      apiKey: "AIzaSyDoKMtWQflHZNubyKg7a-8ujfl76CCDRgI",
-      authDomain: "plan-19mg.firebaseapp.com",
-      projectId: "plan-19mg",
-      storageBucket: "plan-19mg.firebasestorage.app",
-      messagingSenderId: "17248240438",
-      appId: "1:17248240438:web:45fd1b06527ed409eba997",
-      measurementId: "G-F73R26DNW8"
-    };
+    <div class="mapping">
+        <div class="field">
+            <label>등급이 있는 열</label>
+            <select id="gradeColumn" disabled></select>
+        </div>
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
+        <div class="field">
+            <label>표준점수가 있는 열</label>
+            <select id="gradeScoreColumn" disabled></select>
+        </div>
+    </div>
 
-    const loginForm = document.getElementById("login-form");
-    const emailInput = document.getElementById("email-input");
-    const pwInput = document.getElementById("pw-input");
-    const errorMsg = document.getElementById("error-msg");
+    <div class="status" id="gradeStatus"></div>
 
-    let isLoggingIn = false;
+</div>
 
-    await auth.authStateReady();
-    if (auth.currentUser && !isLoggingIn) {
-      window.location.replace("./app.html");
+
+<!-- ================================= -->
+<!-- 2. 표준점수 분포 파일 -->
+<!-- ================================= -->
+
+<div class="card" id="distributionPanel">
+
+    <h2>
+        <span class="section-number">2</span>
+        표준점수 분포 자료
+    </h2>
+
+    <div class="upload-area">
+        <div>표준점수별 인원수가 포함된 엑셀 파일을 선택하세요.</div>
+        <p>파일 형식: XLSX, XLS</p>
+
+        <label class="file-label" for="distributionFile">
+            엑셀 파일 선택
+        </label>
+
+        <input type="file" id="distributionFile" accept=".xlsx,.xls">
+
+        <div class="file-name" id="distributionFileName">
+            선택된 파일 없음
+        </div>
+    </div>
+
+    <div class="sheet-row">
+        <div class="field">
+            <label>워크시트 선택</label>
+            <select id="distributionSheet" disabled>
+                <option>파일을 먼저 선택하세요.</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="preview-info">
+        <strong>엑셀 미리보기</strong>
+        <span>마우스를 드래그하여 영역을 선택하세요.</span>
+    </div>
+
+    <div class="preview-wrap" id="distributionPreview">
+        <div style="padding:25px;color:#999;text-align:center">
+            엑셀 파일을 업로드하면 표가 표시됩니다.
+        </div>
+    </div>
+
+    <div class="range-info" id="distributionRange">
+        선택된 범위: 없음
+    </div>
+
+    <div class="mapping">
+        <div class="field">
+            <label>표준점수가 있는 열</label>
+            <select id="distributionScoreColumn" disabled></select>
+        </div>
+
+        <div class="field">
+            <label>인원수가 있는 열</label>
+            <select id="distributionCountColumn" disabled></select>
+        </div>
+    </div>
+
+    <div class="status" id="distributionStatus"></div>
+
+</div>
+
+
+<!-- ================================= -->
+<!-- 3. 분석 실행 -->
+<!-- ================================= -->
+
+<div class="card">
+
+    <h2>
+        <span class="section-number">3</span>
+        분석 실행
+    </h2>
+
+    <p style="font-size:14px;color:#777;line-height:1.7">
+        두 파일의 데이터 범위와 열을 지정한 뒤 분석을 시작하세요.
+    </p>
+
+    <button class="primary" id="analyzeButton" onclick="runAnalysis()">
+        원점수 등급컷 추정하기
+    </button>
+
+    <div class="status" id="analysisStatus"></div>
+
+</div>
+
+
+<!-- ================================= -->
+<!-- 4. 결과 -->
+<!-- ================================= -->
+
+<div class="result-section" id="results">
+
+    <div class="card">
+
+        <h2>표준점수 분포 분석</h2>
+
+        <div class="stats">
+
+            <div class="stat">
+                <div class="stat-label">전체 응시자</div>
+                <div class="stat-value" id="total">-</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-label">표준점수 평균</div>
+                <div class="stat-value" id="mean">-</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-label">표준점수 표준편차</div>
+                <div class="stat-value" id="std">-</div>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <h2>원점수 통계 추정</h2>
+
+        <div class="stats">
+
+            <div class="stat">
+                <div class="stat-label">추정 원점수 평균</div>
+                <div class="stat-value" id="rawMean">-</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-label">추정 원점수 표준편차</div>
+                <div class="stat-value" id="rawStd">-</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-label">추정 방식</div>
+                <div class="stat-value" style="font-size:17px">
+                    양 끝점 역산
+                </div>
+            </div>
+
+        </div>
+
+        <div class="warning-box">
+            최고 표준점수를 원점수 50점, 최저 표준점수를 원점수 0점에 대응시킨다는 가정으로 계산한 결과입니다.
+            실제 최저 원점수가 0점이 아닐 경우 결과가 달라질 수 있습니다.
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <h2>등급별 원점수 등급컷 추정</h2>
+
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>등급</th>
+                    <th>표준점수 컷</th>
+                    <th>계산 원점수</th>
+                    <th>추정 원점수 컷</th>
+                </tr>
+            </thead>
+
+            <tbody id="gradeTable"></tbody>
+        </table>
+
+        <p class="note">
+            계산 원점수를 가장 가까운 정수로 반올림한 값입니다.
+        </p>
+
+    </div>
+
+
+    <div class="card">
+
+        <h2>원점수별 예상 표준점수</h2>
+
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>원점수</th>
+                    <th>예상 표준점수</th>
+                </tr>
+            </thead>
+
+            <tbody id="conversionTable"></tbody>
+        </table>
+
+    </div>
+
+
+    <div class="card">
+
+        <h2>표준점수별 인원수</h2>
+
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>표준점수</th>
+                    <th>인원수</th>
+                    <th>누적 인원수</th>
+                    <th>비율</th>
+                </tr>
+            </thead>
+
+            <tbody id="distributionTable"></tbody>
+        </table>
+
+    </div>
+
+</div>
+
+</div>
+
+
+<script>
+
+// ======================================
+// 1. 공통 상태
+// ======================================
+
+const panels = {
+    grade: {
+        workbook: null,
+        rows: [],
+        selectedRange: null,
+        dragging: false,
+        start: null,
+        end: null,
+        maxRows: 100,
+        maxCols: 26,
+        roles: [
+            "gradeColumn",
+            "gradeScoreColumn"
+        ]
+    },
+
+    distribution: {
+        workbook: null,
+        rows: [],
+        selectedRange: null,
+        dragging: false,
+        start: null,
+        end: null,
+        maxRows: 100,
+        maxCols: 26,
+        roles: [
+            "distributionScoreColumn",
+            "distributionCountColumn"
+        ]
+    }
+};
+
+
+// ======================================
+// 2. 열 번호 변환
+// ======================================
+
+function columnName(index) {
+
+    let result = "";
+    let n = index + 1;
+
+    while (n > 0) {
+        let remainder = (n - 1) % 26;
+
+        result =
+            String.fromCharCode(65 + remainder) + result;
+
+        n = Math.floor((n - 1) / 26);
     }
 
-    onAuthStateChanged(auth, (user) => {
-      if (user && !isLoggingIn) {
-        window.location.replace("./app.html");
-      }
+    return result;
+}
+
+
+// ======================================
+// 3. 숫자 변환
+// ======================================
+
+function parseNumber(value) {
+
+    if (typeof value === "number") {
+        return Number.isFinite(value) ? value : NaN;
+    }
+
+    if (value === null || value === undefined) {
+        return NaN;
+    }
+
+    const text = String(value)
+        .replace(/,/g, "")
+        .replace(/%/g, "")
+        .trim();
+
+    if (text === "") return NaN;
+
+    return Number(text);
+}
+
+
+// ======================================
+// 4. 파일 업로드
+// ======================================
+
+function setupUpload(prefix) {
+
+    const input = document.getElementById(
+        prefix + "File"
+    );
+
+    input.addEventListener("change", async event => {
+
+        const file = event.target.files[0];
+
+        if (!file) return;
+
+        try {
+
+            const buffer = await file.arrayBuffer();
+
+            const workbook = XLSX.read(buffer, {
+                type: "array"
+            });
+
+            panels[prefix].workbook = workbook;
+            panels[prefix].selectedRange = null;
+
+            document.getElementById(
+                prefix + "FileName"
+            ).textContent = file.name;
+
+            const sheetSelect = document.getElementById(
+                prefix + "Sheet"
+            );
+
+            sheetSelect.innerHTML = "";
+
+            workbook.SheetNames.forEach(name => {
+
+                const option = document.createElement("option");
+
+                option.value = name;
+                option.textContent = name;
+
+                sheetSelect.appendChild(option);
+
+            });
+
+            sheetSelect.disabled = false;
+
+            sheetSelect.onchange = () => {
+                loadSheet(prefix);
+            };
+
+            loadSheet(prefix);
+
+            document.getElementById(
+                prefix + "Status"
+            ).textContent = "파일을 정상적으로 불러왔습니다.";
+
+        } catch(error) {
+
+            document.getElementById(
+                prefix + "Status"
+            ).innerHTML =
+                '<span class="error">파일을 읽지 못했습니다: ' +
+                error.message + '</span>';
+
+        }
+
     });
 
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      errorMsg.textContent = "";
-      isLoggingIn = true;
+}
 
-      try {
-        await signInWithEmailAndPassword(
-          auth,
-          emailInput.value.trim(),
-          pwInput.value
+
+// ======================================
+// 5. 시트 읽기
+// ======================================
+
+function loadSheet(prefix) {
+
+    const panel = panels[prefix];
+
+    const sheetName = document.getElementById(
+        prefix + "Sheet"
+    ).value;
+
+    const worksheet = panel.workbook.Sheets[sheetName];
+
+    panel.rows = XLSX.utils.sheet_to_json(
+        worksheet,
+        {
+            header: 1,
+            defval: "",
+            raw: true
+        }
+    );
+
+    panel.selectedRange = null;
+
+    renderPreview(prefix);
+
+    updateRangeInfo(prefix);
+
+}
+
+
+// ======================================
+// 6. 엑셀 미리보기 생성
+// ======================================
+
+function renderPreview(prefix) {
+
+    const panel = panels[prefix];
+
+    const container = document.getElementById(
+        prefix + "Preview"
+    );
+
+    const rows = panel.rows;
+
+    const rowCount = Math.min(
+        rows.length,
+        panel.maxRows
+    );
+
+    let maxCol = 0;
+
+    rows.slice(0, rowCount).forEach(row => {
+        maxCol = Math.max(
+            maxCol,
+            Math.min(row.length, panel.maxCols)
         );
-        window.location.replace("./app.html");
-      } catch (err) {
-        isLoggingIn = false;
-        errorMsg.textContent = "이메일 또는 비밀번호가 올바르지 않습니다.";
-      }
     });
-  </script>
+
+    if (rowCount === 0 || maxCol === 0) {
+
+        container.innerHTML =
+            '<div style="padding:20px;color:#999">데이터가 없습니다.</div>';
+
+        return;
+    }
+
+    let html = '<table class="preview-table"><thead><tr>';
+    html += '<th>행</th>';
+
+    for (let c = 0; c < maxCol; c++) {
+        html += `<th>${columnName(c)}</th>`;
+    }
+
+    html += '</tr></thead><tbody>';
+
+    for (let r = 0; r < rowCount; r++) {
+
+        html += `<tr><th class="row-number">${r + 1}</th>`;
+
+        for (let c = 0; c < maxCol; c++) {
+
+            const value = rows[r][c] ?? "";
+
+            const display = String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+
+            html += `
+                <td
+                    data-row="${r}"
+                    data-col="${c}"
+                    onpointerdown="startSelection('${prefix}', event)"
+                    onpointerenter="moveSelection('${prefix}', event)"
+                >${display}</td>
+            `;
+
+        }
+
+        html += '</tr>';
+
+    }
+
+    html += '</tbody></table>';
+
+    container.innerHTML = html;
+
+    if (rows.length > panel.maxRows) {
+
+        document.getElementById(
+            prefix + "Status"
+        ).textContent =
+            `미리보기는 최대 ${panel.maxRows}행까지 표시됩니다.`;
+
+    }
+
+    updateSelectionDisplay(prefix);
+
+}
+
+
+// ======================================
+// 7. 마우스 드래그 범위 선택
+// ======================================
+
+function getCellPosition(event) {
+
+    const cell = event.target.closest("td[data-row]");
+
+    if (!cell) return null;
+
+    return {
+        row: Number(cell.dataset.row),
+        col: Number(cell.dataset.col)
+    };
+
+}
+
+
+function startSelection(prefix, event) {
+
+    const panel = panels[prefix];
+
+    const position = getCellPosition(event);
+
+    if (!position) return;
+
+    event.preventDefault();
+
+    panel.dragging = true;
+    panel.start = position;
+    panel.end = position;
+
+    updateSelectionDisplay(prefix);
+
+}
+
+
+function moveSelection(prefix, event) {
+
+    const panel = panels[prefix];
+
+    if (!panel.dragging) return;
+
+    const position = getCellPosition(event);
+
+    if (!position) return;
+
+    panel.end = position;
+
+    updateSelectionDisplay(prefix);
+
+}
+
+
+document.addEventListener("pointerup", () => {
+
+    Object.keys(panels).forEach(prefix => {
+
+        const panel = panels[prefix];
+
+        if (!panel.dragging) return;
+
+        panel.dragging = false;
+
+        const start = panel.start;
+        const end = panel.end;
+
+        if (!start || !end) return;
+
+        panel.selectedRange = {
+
+            startRow: Math.min(start.row, end.row),
+            endRow: Math.max(start.row, end.row),
+
+            startCol: Math.min(start.col, end.col),
+            endCol: Math.max(start.col, end.col)
+
+        };
+
+        updateSelectionDisplay(prefix);
+        updateColumnSelectors(prefix);
+
+    });
+
+});
+
+
+// ======================================
+// 8. 선택 영역 표시
+// ======================================
+
+function updateSelectionDisplay(prefix) {
+
+    const panel = panels[prefix];
+
+    const start = panel.start;
+    const end = panel.end;
+
+    const range = panel.selectedRange;
+
+    let current = range;
+
+    if (panel.dragging && start && end) {
+
+        current = {
+
+            startRow: Math.min(start.row, end.row),
+            endRow: Math.max(start.row, end.row),
+
+            startCol: Math.min(start.col, end.col),
+            endCol: Math.max(start.col, end.col)
+
+        };
+
+    }
+
+    const cells = document.querySelectorAll(
+        `#${prefix}Preview td[data-row]`
+    );
+
+    cells.forEach(cell => {
+
+        const r = Number(cell.dataset.row);
+        const c = Number(cell.dataset.col);
+
+        cell.classList.remove(
+            "selected",
+            "range-start"
+        );
+
+        if (!current) return;
+
+        if (
+            r >= current.startRow &&
+            r <= current.endRow &&
+            c >= current.startCol &&
+            c <= current.endCol
+        ) {
+
+            cell.classList.add("selected");
+
+        }
+
+        if (
+            r === current.startRow &&
+            c === current.startCol
+        ) {
+
+            cell.classList.add("range-start");
+
+        }
+
+    });
+
+    updateRangeInfo(prefix, current);
+
+}
+
+
+// ======================================
+// 9. 범위 주소 표시
+// ======================================
+
+function updateRangeInfo(prefix, current) {
+
+    const panel = panels[prefix];
+
+    const range = current || panel.selectedRange;
+
+    const element = document.getElementById(
+        prefix + "Range"
+    );
+
+    if (!range) {
+
+        element.textContent = "선택된 범위: 없음";
+
+        return;
+    }
+
+    const startCell =
+        columnName(range.startCol) + (range.startRow + 1);
+
+    const endCell =
+        columnName(range.endCol) + (range.endRow + 1);
+
+    element.textContent =
+        "선택된 범위: " +
+        (startCell === endCell
+            ? startCell
+            : startCell + ":" + endCell);
+
+}
+
+
+// ======================================
+// 10. 열 선택 목록
+// ======================================
+
+function updateColumnSelectors(prefix) {
+
+    const panel = panels[prefix];
+
+    const range = panel.selectedRange;
+
+    if (!range) return;
+
+    const columns = [];
+
+    for (
+        let c = range.startCol;
+        c <= range.endCol;
+        c++
+    ) {
+
+        columns.push({
+            index: c,
+            name: columnName(c)
+        });
+
+    }
+
+    panel.roles.forEach((roleId, index) => {
+
+        const select = document.getElementById(roleId);
+
+        const previous = select.value;
+
+        select.innerHTML = "";
+
+        columns.forEach(column => {
+
+            const option = document.createElement("option");
+
+            option.value = column.index;
+            option.textContent = column.name + "열";
+
+            select.appendChild(option);
+
+        });
+
+        select.disabled = false;
+
+        const canKeep = columns.some(
+            col => String(col.index) === previous
+        );
+
+        if (canKeep) {
+
+            select.value = previous;
+
+        } else if (columns[index]) {
+
+            select.value = columns[index].index;
+
+        }
+
+    });
+
+}
+
+
+// ======================================
+// 11. 선택한 범위에서 데이터 추출
+// ======================================
+
+function extractData(prefix) {
+
+    const panel = panels[prefix];
+
+    const range = panel.selectedRange;
+
+    if (!range) {
+        throw new Error(
+            prefix === "grade"
+                ? "등급컷 데이터 범위를 선택하세요."
+                : "표준점수 분포 범위를 선택하세요."
+        );
+    }
+
+    const columnA = Number(
+        document.getElementById(panel.roles[0]).value
+    );
+
+    const columnB = Number(
+        document.getElementById(panel.roles[1]).value
+    );
+
+    if (
+        !Number.isInteger(columnA) ||
+        !Number.isInteger(columnB) ||
+        columnA === columnB
+    ) {
+        throw new Error("서로 다른 두 열을 지정해야 합니다.");
+    }
+
+    const result = [];
+
+    for (
+        let r = range.startRow;
+        r <= range.endRow;
+        r++
+    ) {
+
+        const row = panel.rows[r] || [];
+
+        const a = row[columnA];
+        const b = row[columnB];
+
+        const valueA = parseNumber(a);
+        const valueB = parseNumber(b);
+
+        if (
+            Number.isFinite(valueA) &&
+            Number.isFinite(valueB)
+        ) {
+
+            result.push({
+                a: valueA,
+                b: valueB
+            });
+
+        }
+
+    }
+
+    if (result.length === 0) {
+        throw new Error("선택한 범위에서 숫자 데이터를 찾지 못했습니다.");
+    }
+
+    return result;
+
+}
+
+
+// ======================================
+// 12. 분석 실행
+// ======================================
+
+function runAnalysis() {
+
+    const status = document.getElementById(
+        "analysisStatus"
+    );
+
+    try {
+
+        if (
+            !panels.grade.workbook ||
+            !panels.distribution.workbook
+        ) {
+
+            throw new Error("두 엑셀 파일을 모두 업로드하세요.");
+
+        }
+
+        // 등급컷 자료 추출
+        const gradeRaw = extractData("grade");
+
+        // 분포 자료 추출
+        const distributionRaw = extractData("distribution");
+
+        // 등급컷 정리
+        const grades = gradeRaw
+            .map(row => ({
+                grade: row.a,
+                score: row.b
+            }))
+            .filter(row =>
+                Number.isInteger(row.grade) &&
+                row.grade >= 1 &&
+                row.grade <= 8
+            )
+            .sort((a, b) => a.grade - b.grade);
+
+        if (grades.length === 0) {
+            throw new Error("유효한 1~8등급 자료가 없습니다.");
+        }
+
+        // 표준점수 분포 정리
+        const countMap = new Map();
+
+        distributionRaw.forEach(row => {
+
+            const score = row.a;
+            const count = row.b;
+
+            if (
+                !Number.isInteger(score) ||
+                !Number.isInteger(count) ||
+                count < 0
+            ) {
+                return;
+            }
+
+            countMap.set(
+                score,
+                (countMap.get(score) || 0) + count
+            );
+
+        });
+
+        const distribution = Array.from(
+            countMap.entries()
+        )
+        .map(([score, count]) => ({
+            score,
+            count
+        }))
+        .sort((a, b) => b.score - a.score);
+
+        if (distribution.length < 2) {
+            throw new Error("유효한 표준점수 분포가 부족합니다.");
+        }
+
+        const total = distribution.reduce(
+            (sum, row) => sum + row.count,
+            0
+        );
+
+        if (total <= 0) {
+            throw new Error("전체 인원수가 0입니다.");
+        }
+
+        const maxScore = Math.max(
+            ...distribution.map(row => row.score)
+        );
+
+        const minScore = Math.min(
+            ...distribution.map(row => row.score)
+        );
+
+        if (maxScore === minScore) {
+            throw new Error("표준점수의 최댓값과 최솟값이 같습니다.");
+        }
+
+        // 표준점수 평균
+        const mean = distribution.reduce(
+            (sum, row) =>
+                sum + row.score * row.count,
+            0
+        ) / total;
+
+        // 표준점수 표준편차
+        const variance = distribution.reduce(
+            (sum, row) =>
+                sum +
+                Math.pow(row.score - mean, 2) * row.count,
+            0
+        ) / total;
+
+        const std = Math.sqrt(variance);
+
+        // ==================================
+        // 양 끝점 기반 역추정
+        // ==================================
+
+        const maxRaw = 50;
+        const minRaw = 0;
+
+        const rawStd =
+            10 * (maxRaw - minRaw) /
+            (maxScore - minScore);
+
+        const rawMean =
+            maxRaw - (maxScore - 50) *
+            rawStd / 10;
+
+        // ==================================
+        // 결과 출력
+        // ==================================
+
+        document.getElementById("total").textContent =
+            total.toLocaleString() + "명";
+
+        document.getElementById("mean").textContent =
+            mean.toFixed(3);
+
+        document.getElementById("std").textContent =
+            std.toFixed(3);
+
+        document.getElementById("rawMean").textContent =
+            rawMean.toFixed(3);
+
+        document.getElementById("rawStd").textContent =
+            rawStd.toFixed(3);
+
+        // 등급컷
+        const gradeTable =
+            document.getElementById("gradeTable");
+
+        gradeTable.innerHTML = "";
+
+        grades.forEach(row => {
+
+            const raw =
+                rawMean +
+                (row.score - 50) * rawStd / 10;
+
+            const rounded =
+                Math.floor(raw + 0.5);
+
+            gradeTable.innerHTML += `
+                <tr>
+                    <td>${row.grade}등급</td>
+                    <td>${row.score}</td>
+                    <td>${raw.toFixed(3)}</td>
+                    <td class="highlight">${rounded}점</td>
+                </tr>
+            `;
+
+        });
+
+        // 원점수별 표준점수
+        const conversionTable =
+            document.getElementById("conversionTable");
+
+        conversionTable.innerHTML = "";
+
+        for (let raw = 50; raw >= 0; raw--) {
+
+            const standard = Math.floor(
+                50 + 10 * (raw - rawMean) / rawStd + 0.5
+            );
+
+            conversionTable.innerHTML += `
+                <tr>
+                    <td>${raw}점</td>
+                    <td>${standard}점</td>
+                </tr>
+            `;
+
+        }
+
+        // 표준점수 분포
+        const distributionTable =
+            document.getElementById("distributionTable");
+
+        distributionTable.innerHTML = "";
+
+        let cumulative = 0;
+
+        distribution.forEach(row => {
+
+            cumulative += row.count;
+
+            const ratio =
+                row.count / total * 100;
+
+            distributionTable.innerHTML += `
+                <tr>
+                    <td>${row.score}</td>
+                    <td>${row.count.toLocaleString()}</td>
+                    <td>${cumulative.toLocaleString()}</td>
+                    <td>${ratio.toFixed(2)}%</td>
+                </tr>
+            `;
+
+        });
+
+        document.getElementById("results").style.display =
+            "block";
+
+        status.innerHTML =
+            '<span class="success">분석이 완료되었습니다.</span>';
+
+        document.getElementById("results").scrollIntoView({
+            behavior: "smooth"
+        });
+
+    } catch(error) {
+
+        status.innerHTML =
+            '<span class="error">' +
+            error.message +
+            '</span>';
+
+    }
+
+}
+
+
+// ======================================
+// 13. 초기화
+// ======================================
+
+setupUpload("grade");
+setupUpload("distribution");
+
+</script>
+
 </body>
 </html>
