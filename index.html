@@ -51,6 +51,10 @@ select{padding:10px;border:1px solid #dce1ea;border-radius:8px;background:#fff;f
 .success{color:#16834a}.error{color:#d33}
 .preview-info{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:18px 0 8px;font-size:13px;color:#666}
 .range-info{padding:11px 13px;border-radius:8px;background:#f4f7ff;color:var(--p);font-size:13px;margin-top:10px}
+.range-manual{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:9px;align-items:end}
+.range-manual input{width:100%;min-width:0;padding:11px 12px;border:1px solid #dce1ea;border-radius:8px;font-size:15px;text-transform:uppercase}
+.range-manual button{white-space:nowrap;padding:11px 14px}
+.range-help{font-size:12px;color:var(--mut);margin-top:5px}
 
 /* 엑셀 미리보기 */
 .preview-wrap{width:100%;max-width:100%;max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fff}
@@ -146,6 +150,8 @@ h1{font-size:22px}
             <div class="preview-info"><strong>엑셀 미리보기</strong><span>마우스를 드래그하여 영역을 선택하세요.</span></div>
             <div class="preview-wrap" id="gradePreview"></div>
             <div class="range-info" id="gradeRange">선택된 범위: 없음</div>
+            <div class="range-manual"><div class="field"><label for="gradeRangeInput">셀 주소로 범위 입력</label><input id="gradeRangeInput" type="text" placeholder="예: B2:B10" inputmode="text" autocapitalize="characters" spellcheck="false"></div><button type="button" onclick="applyManualRange('grade')">범위 적용</button></div>
+            <div class="range-help">예: B2:B10 또는 A1:C9 (열 문자 + 행 번호)</div>
             <div class="mapping single">
                 <div class="field"><label>표준점수가 있는 열</label><select id="gradeScoreColumn" disabled></select></div>
             </div>
@@ -171,6 +177,8 @@ h1{font-size:22px}
             <div class="preview-info"><strong>엑셀 미리보기</strong><span>마우스를 드래그하여 영역을 선택하세요.</span></div>
             <div class="preview-wrap" id="distributionPreview"></div>
             <div class="range-info" id="distributionRange">선택된 범위: 없음</div>
+            <div class="range-manual"><div class="field"><label for="distributionRangeInput">셀 주소로 범위 입력</label><input id="distributionRangeInput" type="text" placeholder="예: A2:B100" inputmode="text" autocapitalize="characters" spellcheck="false"></div><button type="button" onclick="applyManualRange('distribution')">범위 적용</button></div>
+            <div class="range-help">예: A2:B100 또는 C5:C30 (열 문자 + 행 번호)</div>
             <div class="mapping">
                 <div class="field"><label>표준점수가 있는 열</label><select id="distributionScoreColumn" disabled></select></div>
                 <div class="field"><label>인원수가 있는 열</label><select id="distributionCountColumn" disabled></select></div>
@@ -296,6 +304,7 @@ function setupUpload(prefix) {
             const workbook = XLSX.read(buffer, { type: "array" });
             panels[prefix].workbook = workbook;
             panels[prefix].selectedRange = null;
+            $(prefix + "RangeInput").value = "";
             $(prefix + "FileName").textContent = file.name;
 
             const sheetSelect = $(prefix + "Sheet");
@@ -322,6 +331,7 @@ function loadSheet(prefix) {
     const worksheet = panel.workbook.Sheets[$(prefix + "Sheet").value];
     panel.rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "", raw: true });
     panel.selectedRange = null;
+    $(prefix + "RangeInput").value = "";
     renderPreview(prefix);
     updateRangeInfo(prefix);
 }
@@ -431,6 +441,48 @@ function updateRangeInfo(prefix, current) {
     const s = columnName(range.startCol) + (range.startRow + 1);
     const e = columnName(range.endCol) + (range.endRow + 1);
     element.textContent = "선택된 범위: " + (s === e ? s : s + ":" + e);
+    const input = $(prefix + "RangeInput");
+    if (input) input.value = s === e ? s : s + ":" + e;
+}
+
+// 셀 주소(A1, B2:C10)를 이용한 범위 선택: 모바일에서도 사용 가능
+function parseCellAddress(address) {
+    const match = String(address).trim().toUpperCase().match(/^\$?([A-Z]+)\$?(\d+)$/);
+    if (!match) return null;
+    let col = 0;
+    for (const char of match[1]) col = col * 26 + char.charCodeAt(0) - 64;
+    return { row: Number(match[2]) - 1, col: col - 1 };
+}
+
+function applyManualRange(prefix) {
+    const panel = panels[prefix];
+    const input = $(prefix + "RangeInput");
+    const parts = input.value.trim().toUpperCase().split(":");
+    if (parts.length > 2 || !parts[0]) {
+        $(prefix + "Status").innerHTML = '<span class="error">셀 주소를 확인하세요. 예: B2:B10</span>';
+        return;
+    }
+    const first = parseCellAddress(parts[0]);
+    const last = parseCellAddress(parts[1] || parts[0]);
+    if (!first || !last || first.row < 0 || last.row < 0) {
+        $(prefix + "Status").innerHTML = '<span class="error">올바른 셀 주소를 입력하세요. 예: B2:B10</span>';
+        return;
+    }
+    const range = {
+        startRow: Math.min(first.row, last.row), endRow: Math.max(first.row, last.row),
+        startCol: Math.min(first.col, last.col), endCol: Math.max(first.col, last.col)
+    };
+    const maxCol = panel.rows.reduce((max, row) => Math.max(max, row.length), 0);
+    if (range.endRow >= panel.rows.length || range.endCol >= maxCol) {
+        $(prefix + "Status").innerHTML = '<span class="error">입력한 범위가 엑셀 데이터 영역을 벗어났습니다.</span>';
+        return;
+    }
+    panel.selectedRange = range;
+    panel.dragging = false;
+    panel.start = panel.end = null;
+    updateSelectionDisplay(prefix);
+    updateColumnSelectors(prefix);
+    $(prefix + "Status").textContent = "셀 주소로 범위를 적용했습니다.";
 }
 
 // ---------- 열 선택 목록 ----------
