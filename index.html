@@ -1,1563 +1,611 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>수능 원점수 등급컷 추정기</title>
-
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-
 <style>
-* {
-    box-sizing: border-box;
-}
+:root{--p:#315efb;--pd:#244bd0;--pl:#eaf0ff;--bg:#f4f6fa;--line:#e2e6ed;--mut:#777;--tx:#222}
+*{box-sizing:border-box}
+body{margin:0;padding:36px 16px 72px;background:var(--bg);color:var(--tx);font:14px/1.6 Arial,"Malgun Gothic",sans-serif}
+.container{max-width:980px;margin:auto}
+header{margin-bottom:26px}
+h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:17px;margin:0 0 16px;display:flex;align-items:center}
+h3{font-size:15px;margin:0 0 12px}
+.subtitle{color:var(--mut)}
 
-body {
-    margin: 0;
-    padding: 30px 16px;
-    background: #f4f6fa;
-    color: #222;
-    font-family: Arial, "Malgun Gothic", sans-serif;
-}
+/* 영역 구분 */
+.zone{border-radius:16px;overflow:hidden;background:#fff}
+.zone-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;font-size:15px;font-weight:700}
+.zone-bar small{font-weight:400;font-size:13px}
+.zone-input{border:1px solid var(--line)}
+.zone-input .zone-bar{background:#e9edf5;color:#444}
+.zone-input .zone-body{padding:20px;display:grid;gap:14px}
+.zone-result{border:2px solid var(--p);margin-top:44px}
+.zone-result .zone-bar{background:var(--p);color:#fff}
+.zone-result .zone-bar small{opacity:.85}
+.zone-result .zone-body{background:#f7f9ff;padding:20px}
 
-.container {
-    max-width: 1050px;
-    margin: auto;
-}
+.card{background:#fafbfe;border:1px solid var(--line);border-radius:12px;padding:22px}
+.block{background:#fff;border:1px solid #dfe6fb;border-radius:12px;padding:20px;margin-bottom:14px}
+.block:last-child{margin-bottom:0}
+.step{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--pl);color:var(--p);font-weight:bold;margin-right:8px}
 
-header {
-    margin-bottom: 28px;
-}
+/* 업로드 */
+.upload-area{border:1.5px dashed #cbd2df;border-radius:11px;padding:20px;text-align:center;background:#fff}
+.upload-area p{color:var(--mut);font-size:13px;margin:6px 0 14px}
+button,.file-label{background:var(--p);color:#fff;border:none;padding:11px 17px;border-radius:8px;cursor:pointer;font-size:14px;display:inline-block;transition:background .15s}
+button:hover,.file-label:hover{background:var(--pd)}
+button:focus-visible,.file-label:focus-within,select:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+input[type=file]{display:none}
+.file-name{font-weight:bold;color:var(--p);margin-top:10px;word-break:break-all}
+select{padding:10px;border:1px solid #dce1ea;border-radius:8px;background:#fff;font-size:14px;min-width:0;width:100%}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;color:#666}
+.sheet-row{margin-top:16px}
+.mapping{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.status{font-size:13px;color:var(--mut);margin-top:12px;min-height:1em}
+.success{color:#16834a}.error{color:#d33}
+.preview-info{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:18px 0 8px;font-size:13px;color:#666}
+.range-info{padding:11px 13px;border-radius:8px;background:#f4f7ff;color:var(--p);font-size:13px;margin-top:10px}
 
-h1 {
-    font-size: 27px;
-    margin-bottom: 8px;
-}
+/* 엑셀 미리보기 */
+.preview-wrap{width:100%;max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fff}
+.preview-wrap .empty{padding:26px;color:#999;text-align:center}
+.preview-table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap;user-select:none}
+.preview-table th,.preview-table td{min-width:85px;height:32px;padding:6px 10px;text-align:left;border-right:1px solid #e8ebf0;border-bottom:1px solid #e8ebf0}
+.preview-table th{background:#f0f3f9;color:#555;position:sticky;top:0;z-index:2;text-align:center}
+.preview-table .row-number{left:0;top:auto;z-index:1;min-width:45px}
+.preview-table th:first-child{left:0;z-index:3}
+.preview-table td{cursor:crosshair;background:#fff}
+.preview-table td:hover{background:#edf2ff}
+.preview-table td.selected{background:#dce7ff;outline:1px solid #7195ff;outline-offset:-1px}
+.preview-table td.range-start{background:#b8ceff}
 
-h2 {
-    font-size: 19px;
-    margin: 0 0 18px;
-}
+/* 실행 버튼 */
+.action-row{display:flex;gap:10px;margin-top:14px}
+.primary{flex:1;padding:15px;font-size:16px}
+.secondary{background:#eef1f6;color:#444;padding:15px 22px;font-size:15px}
+.secondary:hover{background:#dfe4ed}
 
-h3 {
-    font-size: 15px;
-    margin: 18px 0 10px;
-}
+/* 결과 */
+.empty-result{padding:44px 20px;text-align:center;color:#8791a8}
+#resultBody{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:#f5f7fc;border-radius:10px;padding:16px}
+.stat-label{color:var(--mut);font-size:13px;margin-bottom:6px}
+.stat-value{font-size:22px;font-weight:bold;font-variant-numeric:tabular-nums}
+.warning-box{background:#fff8e9;color:#85621b;border-radius:9px;padding:13px 14px;font-size:13px;line-height:1.7;margin-top:14px}
+.note{font-size:13px;color:var(--mut);margin:12px 0 0}
+.highlight{color:var(--p);font-weight:bold}
 
-.subtitle {
-    color: #777;
-    font-size: 14px;
-}
+/* 표 */
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.scroll.tall{max-height:400px}
+.result-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.result-table th,.result-table td{padding:10px 14px;text-align:center;border-bottom:1px solid #eef0f4}
+.result-table th{background:#f0f3f9;font-weight:600;color:#555;position:sticky;top:0;z-index:1}
+.result-table tbody tr:nth-child(even){background:#fafbfe}
+.result-table tbody tr:hover{background:var(--pl)}
+.result-table tbody tr:last-child td{border-bottom:none}
+.result-table td.num{text-align:right}
+.ratio{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.ratio b{width:80px;height:6px;border-radius:3px;background:var(--pl);overflow:hidden}
+.ratio i{display:block;height:100%;background:var(--p)}
+.ratio span{min-width:52px;text-align:right}
 
-.card {
-    background: white;
-    padding: 24px;
-    border-radius: 14px;
-    margin-bottom: 18px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
-}
+/* 원점수 → 표준점수 */
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.chip{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-variant-numeric:tabular-nums}
+.chip span{color:#666}.chip b{color:var(--tx)}
+.chip.hit{background:var(--pl);border-color:#b8ceff}
+.chip.hit span,.chip.hit b{color:var(--p)}
 
-.section-number {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 27px;
-    height: 27px;
-    border-radius: 8px;
-    background: #eaf0ff;
-    color: #315efb;
-    font-weight: bold;
-    margin-right: 8px;
-}
-
-.upload-area {
-    border: 1.5px dashed #cbd2df;
-    border-radius: 11px;
-    padding: 22px;
-    text-align: center;
-    background: #fafbfe;
-}
-
-.upload-area p {
-    color: #777;
-    font-size: 13px;
-    margin: 8px 0 14px;
-}
-
-button, .file-label {
-    background: #315efb;
-    color: white;
-    border: none;
-    padding: 11px 17px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 14px;
-    display: inline-block;
-}
-
-button:hover, .file-label:hover {
-    background: #244bd0;
-}
-
-button:disabled {
-    background: #aab5ce;
-    cursor: not-allowed;
-}
-
-input[type="file"] {
-    display: none;
-}
-
-select {
-    padding: 10px;
-    border: 1px solid #dce1ea;
-    border-radius: 8px;
-    background: white;
-    min-width: 0;
-    font-size: 14px;
-}
-
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    flex: 1;
-}
-
-.field label {
-    font-size: 13px;
-    color: #666;
-}
-
-.sheet-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 20px;
-    flex-wrap: wrap;
-}
-
-.sheet-row select {
-    flex: 1;
-}
-
-.status {
-    font-size: 13px;
-    color: #777;
-    margin-top: 13px;
-}
-
-.success {
-    color: #16834a;
-}
-
-.error {
-    color: #d33;
-}
-
-.preview-info {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 20px 0 10px;
-    font-size: 13px;
-    color: #666;
-}
-
-.preview-wrap {
-    width: 100%;
-    -height: 420px;
-    overflow: auto;
-    border: 1px solid #e2e6ed;
-    border-radius: 9px;
-    position: relative;
-}
-
-.preview-table {
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: 12px;
-    white-space: nowrap;
-    user-select: none;
-}
-
-.preview-table th,
-.preview-table td {
-    min-width: 85px;
-    height: 34px;
-    padding: 7px 10px;
-    text-align: left;
-    border-right: 1px solid #e8ebf0;
-    border-bottom: 1px solid #e8ebf0;
-}
-
-.preview-table th {
-    background: #f0f3f9;
-    color: #555;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    text-align: center;
-}
-
-.preview-table .row-number {
-    background: #f0f3f9;
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    min-width: 45px;
-    text-align: center;
-}
-
-.preview-table th:first-child {
-    left: 0;
-    z-index: 3;
-}
-
-.preview-table td {
-    cursor: crosshair;
-    background: white;
-}
-
-.preview-table td.selected {
-    background: #dce7ff;
-    outline: 1px solid #7195ff;
-    outline-offset: -1px;
-}
-
-.preview-table td.range-start {
-    background: #b8ceff;
-}
-
-.preview-table td:hover {
-    background: #edf2ff;
-}
-
-.range-info {
-    padding: 13px;
-    border-radius: 8px;
-    background: #f4f7ff;
-    color: #315efb;
-    font-size: 13px;
-    margin-top: 12px;
-}
-
-.mapping {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    margin-top: 18px;
-}
-
-.mapping .field select {
-    width: 100%;
-}
-
-.action-row {
-    display: flex;
-    gap: 9px;
-    margin-top: 16px;
-    flex-wrap: wrap;
-}
-
-.secondary {
-    background: #eef1f6;
-    color: #444;
-}
-
-.secondary:hover {
-    background: #dfe4ed;
-}
-
-.primary {
-    width: 100%;
-    margin-top: 12px;
-    padding: 15px;
-    font-size: 16px;
-}
-
-.stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-}
-
-.stat {
-    background: #f5f7fc;
-    border-radius: 10px;
-    padding: 17px;
-}
-
-.stat-label {
-    color: #777;
-    font-size: 13px;
-    margin-bottom: 8px;
-}
-
-.stat-value {
-    font-size: 23px;
-    font-weight: bold;
-}
-
-table.result-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14px;
-}
-
-.result-table th,
-.result-table td {
-    padding: 12px 8px;
-    text-align: center;
-    border-bottom: 1px solid #eee;
-}
-
-.result-table th {
-    background: #f5f7fc;
-    font-weight: 600;
-}
-
-.result-table tr:hover {
-    background: #f8faff;
-}
-
-.highlight {
-    color: #315efb;
-    font-weight: bold;
-}
-
-.note {
-    font-size: 13px;
-    line-height: 1.7;
-    color: #777;
-    margin-top: 14px;
-}
-
-.result-section {
-    display: none;
-}
-
-.warning-box {
-    background: #fff8e9;
-    color: #85621b;
-    border-radius: 9px;
-    padding: 14px;
-    font-size: 13px;
-    line-height: 1.7;
-    margin-top: 15px;
-}
-
-.file-name {
-    font-weight: bold;
-    color: #315efb;
-    font-size: 14px;
-    margin-top: 10px;
-    word-break: break-all;
-}
-
-@media(-width:650px) {
-    body {
-        padding: 20px 12px;
-    }
-
-    .card {
-        padding: 18px;
-    }
-
-    .stats {
-        grid-template-columns: 1fr;
-    }
-
-    .mapping {
-        grid-template-columns: 1fr;
-    }
-
-    h1 {
-        font-size: 22px;
-    }
+@media(max-width:650px){
+body{padding:20px 12px 48px}
+.card{padding:16px}
+.zone-input .zone-body,.zone-result .zone-body{padding:12px}
+.zone-bar{padding:12px 16px}
+.stats,.mapping{grid-template-columns:1fr}
+.action-row{flex-direction:column}
+h1{font-size:22px}
 }
 </style>
 </head>
-
 <body>
-
 <div class="container">
 
 <header>
     <h1>수능 원점수 등급컷 추정기</h1>
-    <div class="subtitle">
-        표준점수 분포를 이용한 원점수 등급컷 역추정
-    </div>
+    <div class="subtitle">표준점수 분포를 이용한 원점수 등급컷 역추정</div>
 </header>
 
+<!-- ============ 입력 영역 ============ -->
+<section class="zone zone-input">
+    <div class="zone-bar">입력 <small>파일을 올리고 범위를 선택하세요</small></div>
+    <div class="zone-body">
 
-<!-- ================================= -->
-<!-- 1. 등급컷 파일 -->
-<!-- ================================= -->
-
-<div class="card" id="gradePanel">
-
-    <h2>
-        <span class="section-number">1</span>
-        등급컷 자료
-    </h2>
-
-    <div class="upload-area">
-        <div>등급컷이 포함된 엑셀 파일을 선택하세요.</div>
-        <p>파일 형식: XLSX, XLS</p>
-
-        <label class="file-label" for="gradeFile">
-            엑셀 파일 선택
-        </label>
-
-        <input type="file" id="gradeFile" accept=".xlsx,.xls">
-
-        <div class="file-name" id="gradeFileName">
-            선택된 파일 없음
-        </div>
-    </div>
-
-    <div class="sheet-row">
-        <div class="field">
-            <label>워크시트 선택</label>
-            <select id="gradeSheet" disabled>
-                <option>파일을 먼저 선택하세요.</option>
-            </select>
-        </div>
-    </div>
-
-    <div class="preview-info">
-        <strong>엑셀 미리보기</strong>
-        <span>마우스를 드래그하여 영역을 선택하세요.</span>
-    </div>
-
-    <div class="preview-wrap" id="gradePreview">
-        <div style="padding:25px;color:#999;text-align:center">
-            엑셀 파일을 업로드하면 표가 표시됩니다.
-        </div>
-    </div>
-
-    <div class="range-info" id="gradeRange">
-        선택된 범위: 없음
-    </div>
-
-    <div class="mapping">
-        <div class="field">
-            <label>등급이 있는 열</label>
-            <select id="gradeColumn" disabled></select>
+        <div class="card" id="gradePanel">
+            <h2><span class="step">1</span>등급컷 자료</h2>
+            <div class="upload-area">
+                <div>등급컷이 포함된 엑셀 파일을 선택하세요.</div>
+                <p>파일 형식: XLSX, XLS</p>
+                <label class="file-label" for="gradeFile">엑셀 파일 선택</label>
+                <input type="file" id="gradeFile" accept=".xlsx,.xls">
+                <div class="file-name" id="gradeFileName">선택된 파일 없음</div>
+            </div>
+            <div class="sheet-row">
+                <div class="field">
+                    <label>워크시트 선택</label>
+                    <select id="gradeSheet" disabled><option>파일을 먼저 선택하세요.</option></select>
+                </div>
+            </div>
+            <div class="preview-info"><strong>엑셀 미리보기</strong><span>마우스를 드래그하여 영역을 선택하세요.</span></div>
+            <div class="preview-wrap" id="gradePreview"></div>
+            <div class="range-info" id="gradeRange">선택된 범위: 없음</div>
+            <div class="mapping">
+                <div class="field"><label>등급이 있는 열</label><select id="gradeColumn" disabled></select></div>
+                <div class="field"><label>표준점수가 있는 열</label><select id="gradeScoreColumn" disabled></select></div>
+            </div>
+            <div class="status" id="gradeStatus"></div>
         </div>
 
-        <div class="field">
-            <label>표준점수가 있는 열</label>
-            <select id="gradeScoreColumn" disabled></select>
-        </div>
-    </div>
-
-    <div class="status" id="gradeStatus"></div>
-
-</div>
-
-
-<!-- ================================= -->
-<!-- 2. 표준점수 분포 파일 -->
-<!-- ================================= -->
-
-<div class="card" id="distributionPanel">
-
-    <h2>
-        <span class="section-number">2</span>
-        표준점수 분포 자료
-    </h2>
-
-    <div class="upload-area">
-        <div>표준점수별 인원수가 포함된 엑셀 파일을 선택하세요.</div>
-        <p>파일 형식: XLSX, XLS</p>
-
-        <label class="file-label" for="distributionFile">
-            엑셀 파일 선택
-        </label>
-
-        <input type="file" id="distributionFile" accept=".xlsx,.xls">
-
-        <div class="file-name" id="distributionFileName">
-            선택된 파일 없음
-        </div>
-    </div>
-
-    <div class="sheet-row">
-        <div class="field">
-            <label>워크시트 선택</label>
-            <select id="distributionSheet" disabled>
-                <option>파일을 먼저 선택하세요.</option>
-            </select>
-        </div>
-    </div>
-
-    <div class="preview-info">
-        <strong>엑셀 미리보기</strong>
-        <span>마우스를 드래그하여 영역을 선택하세요.</span>
-    </div>
-
-    <div class="preview-wrap" id="distributionPreview">
-        <div style="padding:25px;color:#999;text-align:center">
-            엑셀 파일을 업로드하면 표가 표시됩니다.
-        </div>
-    </div>
-
-    <div class="range-info" id="distributionRange">
-        선택된 범위: 없음
-    </div>
-
-    <div class="mapping">
-        <div class="field">
-            <label>표준점수가 있는 열</label>
-            <select id="distributionScoreColumn" disabled></select>
+        <div class="card" id="distributionPanel">
+            <h2><span class="step">2</span>표준점수 분포 자료</h2>
+            <div class="upload-area">
+                <div>표준점수별 인원수가 포함된 엑셀 파일을 선택하세요.</div>
+                <p>파일 형식: XLSX, XLS</p>
+                <label class="file-label" for="distributionFile">엑셀 파일 선택</label>
+                <input type="file" id="distributionFile" accept=".xlsx,.xls">
+                <div class="file-name" id="distributionFileName">선택된 파일 없음</div>
+            </div>
+            <div class="sheet-row">
+                <div class="field">
+                    <label>워크시트 선택</label>
+                    <select id="distributionSheet" disabled><option>파일을 먼저 선택하세요.</option></select>
+                </div>
+            </div>
+            <div class="preview-info"><strong>엑셀 미리보기</strong><span>마우스를 드래그하여 영역을 선택하세요.</span></div>
+            <div class="preview-wrap" id="distributionPreview"></div>
+            <div class="range-info" id="distributionRange">선택된 범위: 없음</div>
+            <div class="mapping">
+                <div class="field"><label>표준점수가 있는 열</label><select id="distributionScoreColumn" disabled></select></div>
+                <div class="field"><label>인원수가 있는 열</label><select id="distributionCountColumn" disabled></select></div>
+            </div>
+            <div class="status" id="distributionStatus"></div>
         </div>
 
-        <div class="field">
-            <label>인원수가 있는 열</label>
-            <select id="distributionCountColumn" disabled></select>
+        <div class="card">
+            <h2><span class="step">3</span>분석 실행</h2>
+            <p style="margin:0;color:var(--mut)">두 파일의 데이터 범위와 열을 지정한 뒤 분석을 시작하세요.</p>
+            <div class="action-row">
+                <button class="primary" id="analyzeButton" onclick="runAnalysis()">원점수 등급컷 추정하기</button>
+                <button class="secondary" id="resetButton" onclick="resetAll()">초기화</button>
+            </div>
+            <div class="status" id="analysisStatus"></div>
         </div>
+
     </div>
+</section>
 
-    <div class="status" id="distributionStatus"></div>
+<!-- ============ 결과 영역 ============ -->
+<section class="zone zone-result" id="resultZone">
+    <div class="zone-bar">분석 결과 <small>입력한 자료를 바탕으로 계산됩니다</small></div>
+    <div class="zone-body">
 
-</div>
+        <div class="empty-result" id="resultEmpty">아직 분석 결과가 없습니다.<br>위에서 자료를 입력한 뒤 분석을 실행하세요.</div>
 
+        <div id="resultBody">
 
-<!-- ================================= -->
-<!-- 3. 분석 실행 -->
-<!-- ================================= -->
-
-<div class="card">
-
-    <h2>
-        <span class="section-number">3</span>
-        분석 실행
-    </h2>
-
-    <p style="font-size:14px;color:#777;line-height:1.7">
-        두 파일의 데이터 범위와 열을 지정한 뒤 분석을 시작하세요.
-    </p>
-
-    <button class="primary" id="analyzeButton" onclick="runAnalysis()">
-        원점수 등급컷 추정하기
-    </button>
-
-    <div class="status" id="analysisStatus"></div>
-
-</div>
-
-
-<!-- ================================= -->
-<!-- 4. 결과 -->
-<!-- ================================= -->
-
-<div class="result-section" id="results">
-
-    <div class="card">
-
-        <h2>표준점수 분포 분석</h2>
-
-        <div class="stats">
-
-            <div class="stat">
-                <div class="stat-label">전체 응시자</div>
-                <div class="stat-value" id="total">-</div>
+            <div class="block">
+                <h3>표준점수 분포 분석</h3>
+                <div class="stats">
+                    <div class="stat"><div class="stat-label">전체 응시자</div><div class="stat-value" id="total">-</div></div>
+                    <div class="stat"><div class="stat-label">표준점수 평균</div><div class="stat-value" id="mean">-</div></div>
+                    <div class="stat"><div class="stat-label">표준점수 표준편차</div><div class="stat-value" id="std">-</div></div>
+                </div>
             </div>
 
-            <div class="stat">
-                <div class="stat-label">표준점수 평균</div>
-                <div class="stat-value" id="mean">-</div>
+            <div class="block">
+                <h3>원점수 통계 추정</h3>
+                <div class="stats">
+                    <div class="stat"><div class="stat-label">추정 원점수 평균</div><div class="stat-value" id="rawMean">-</div></div>
+                    <div class="stat"><div class="stat-label">추정 원점수 표준편차</div><div class="stat-value" id="rawStd">-</div></div>
+                    <div class="stat"><div class="stat-label">추정 방식</div><div class="stat-value" style="font-size:17px;line-height:33px">양 끝점 역산</div></div>
+                </div>
+                <div class="warning-box">
+                    최고 표준점수를 원점수 50점, 최저 표준점수를 원점수 0점에 대응시킨다는 가정으로 계산한 결과입니다.
+                    실제 최저 원점수가 0점이 아닐 경우 결과가 달라질 수 있습니다.
+                </div>
             </div>
 
-            <div class="stat">
-                <div class="stat-label">표준점수 표준편차</div>
-                <div class="stat-value" id="std">-</div>
+            <div class="block">
+                <h3>등급별 원점수 등급컷 추정</h3>
+                <div class="scroll">
+                    <table class="result-table">
+                        <thead><tr><th>등급</th><th>표준점수 컷</th><th>계산 원점수</th><th>추정 원점수 컷</th></tr></thead>
+                        <tbody id="gradeTable"></tbody>
+                    </table>
+                </div>
+                <p class="note">계산 원점수를 가장 가까운 정수로 반올림한 값입니다.</p>
             </div>
 
-        </div>
-
-    </div>
-
-
-    <div class="card">
-
-        <h2>원점수 통계 추정</h2>
-
-        <div class="stats">
-
-            <div class="stat">
-                <div class="stat-label">추정 원점수 평균</div>
-                <div class="stat-value" id="rawMean">-</div>
+            <div class="block">
+                <h3>원점수별 예상 표준점수</h3>
+                <div class="chips" id="conversionTable"></div>
+                <p class="note">파란색으로 표시된 칸은 위에서 추정한 등급컷 원점수입니다.</p>
             </div>
 
-            <div class="stat">
-                <div class="stat-label">추정 원점수 표준편차</div>
-                <div class="stat-value" id="rawStd">-</div>
-            </div>
-
-            <div class="stat">
-                <div class="stat-label">추정 방식</div>
-                <div class="stat-value" style="font-size:17px">
-                    양 끝점 역산
+            <div class="block">
+                <h3>표준점수별 인원수</h3>
+                <div class="scroll tall">
+                    <table class="result-table">
+                        <thead><tr><th>표준점수</th><th>인원수</th><th>누적 인원수</th><th>비율</th></tr></thead>
+                        <tbody id="distributionTable"></tbody>
+                    </table>
                 </div>
             </div>
 
         </div>
-
-        <div class="warning-box">
-            최고 표준점수를 원점수 50점, 최저 표준점수를 원점수 0점에 대응시킨다는 가정으로 계산한 결과입니다.
-            실제 최저 원점수가 0점이 아닐 경우 결과가 달라질 수 있습니다.
-        </div>
-
     </div>
-
-
-    <div class="card">
-
-        <h2>등급별 원점수 등급컷 추정</h2>
-
-        <table class="result-table">
-            <thead>
-                <tr>
-                    <th>등급</th>
-                    <th>표준점수 컷</th>
-                    <th>계산 원점수</th>
-                    <th>추정 원점수 컷</th>
-                </tr>
-            </thead>
-
-            <tbody id="gradeTable"></tbody>
-        </table>
-
-        <p class="note">
-            계산 원점수를 가장 가까운 정수로 반올림한 값입니다.
-        </p>
-
-    </div>
-
-
-    <div class="card">
-
-        <h2>원점수별 예상 표준점수</h2>
-
-        <table class="result-table">
-            <thead>
-                <tr>
-                    <th>원점수</th>
-                    <th>예상 표준점수</th>
-                </tr>
-            </thead>
-
-            <tbody id="conversionTable"></tbody>
-        </table>
-
-    </div>
-
-
-    <div class="card">
-
-        <h2>표준점수별 인원수</h2>
-
-        <table class="result-table">
-            <thead>
-                <tr>
-                    <th>표준점수</th>
-                    <th>인원수</th>
-                    <th>누적 인원수</th>
-                    <th>비율</th>
-                </tr>
-            </thead>
-
-            <tbody id="distributionTable"></tbody>
-        </table>
-
-    </div>
+</section>
 
 </div>
-
-</div>
-
 
 <script>
+const $ = id => document.getElementById(id);
+const EMPTY_PREVIEW = '<div class="empty">엑셀 파일을 업로드하면 표가 표시됩니다.</div>';
 
-// ======================================
-// 1. 공통 상태
-// ======================================
+const mkPanel = roles => ({
+    workbook: null, rows: [], selectedRange: null,
+    dragging: false, start: null, end: null,
+    maxRows: 270, maxCols: 26, roles
+});
 
 const panels = {
-    grade: {
-        workbook: null,
-        rows: [],
-        selectedRange: null,
-        dragging: false,
-        start: null,
-        end: null,
-        maxRows: 270,
-        maxCols: 26,
-        roles: [
-            "gradeColumn",
-            "gradeScoreColumn"
-        ]
-    },
-
-    distribution: {
-        workbook: null,
-        rows: [],
-        selectedRange: null,
-        dragging: false,
-        start: null,
-        end: null,
-        maxRows: 270,
-        maxCols: 26,
-        roles: [
-            "distributionScoreColumn",
-            "distributionCountColumn"
-        ]
-    }
+    grade: mkPanel(["gradeColumn", "gradeScoreColumn"]),
+    distribution: mkPanel(["distributionScoreColumn", "distributionCountColumn"])
 };
 
-
-// ======================================
-// 2. 열 번호 변환
-// ======================================
-
 function columnName(index) {
-
-    let result = "";
-    let n = index + 1;
-
+    let result = "", n = index + 1;
     while (n > 0) {
-        let remainder = (n - 1) % 26;
-
-        result =
-            String.fromCharCode(65 + remainder) + result;
-
+        result = String.fromCharCode(65 + (n - 1) % 26) + result;
         n = Math.floor((n - 1) / 26);
     }
-
     return result;
 }
 
-
-// ======================================
-// 3. 숫자 변환
-// ======================================
-
 function parseNumber(value) {
-
-    if (typeof value === "number") {
-        return Number.isFinite(value) ? value : NaN;
-    }
-
-    if (value === null || value === undefined) {
-        return NaN;
-    }
-
-    const text = String(value)
-        .replace(/,/g, "")
-        .replace(/%/g, "")
-        .trim();
-
-    if (text === "") return NaN;
-
-    return Number(text);
+    if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
+    if (value === null || value === undefined) return NaN;
+    const text = String(value).replace(/,/g, "").replace(/%/g, "").trim();
+    return text === "" ? NaN : Number(text);
 }
 
-
-// ======================================
-// 4. 파일 업로드
-// ======================================
-
+// ---------- 파일 업로드 ----------
 function setupUpload(prefix) {
-
-    const input = document.getElementById(
-        prefix + "File"
-    );
-
-    input.addEventListener("change", async event => {
-
+    $(prefix + "File").addEventListener("change", async event => {
         const file = event.target.files[0];
-
         if (!file) return;
-
         try {
-
             const buffer = await file.arrayBuffer();
-
-            const workbook = XLSX.read(buffer, {
-                type: "array"
-            });
-
+            const workbook = XLSX.read(buffer, { type: "array" });
             panels[prefix].workbook = workbook;
             panels[prefix].selectedRange = null;
+            $(prefix + "FileName").textContent = file.name;
 
-            document.getElementById(
-                prefix + "FileName"
-            ).textContent = file.name;
-
-            const sheetSelect = document.getElementById(
-                prefix + "Sheet"
-            );
-
+            const sheetSelect = $(prefix + "Sheet");
             sheetSelect.innerHTML = "";
-
             workbook.SheetNames.forEach(name => {
-
                 const option = document.createElement("option");
-
-                option.value = name;
-                option.textContent = name;
-
+                option.value = option.textContent = name;
                 sheetSelect.appendChild(option);
-
             });
-
             sheetSelect.disabled = false;
-
-            sheetSelect.onchange = () => {
-                loadSheet(prefix);
-            };
+            sheetSelect.onchange = () => loadSheet(prefix);
 
             loadSheet(prefix);
-
-            document.getElementById(
-                prefix + "Status"
-            ).textContent = "파일을 정상적으로 불러왔습니다.";
-
-        } catch(error) {
-
-            document.getElementById(
-                prefix + "Status"
-            ).innerHTML =
-                '<span class="error">파일을 읽지 못했습니다: ' +
-                error.message + '</span>';
-
+            $(prefix + "Status").textContent = "파일을 정상적으로 불러왔습니다.";
+        } catch (error) {
+            $(prefix + "Status").innerHTML =
+                '<span class="error">파일을 읽지 못했습니다: ' + error.message + '</span>';
         }
-
     });
-
 }
-
-
-// ======================================
-// 5. 시트 읽기
-// ======================================
 
 function loadSheet(prefix) {
-
     const panel = panels[prefix];
-
-    const sheetName = document.getElementById(
-        prefix + "Sheet"
-    ).value;
-
-    const worksheet = panel.workbook.Sheets[sheetName];
-
-    panel.rows = XLSX.utils.sheet_to_json(
-        worksheet,
-        {
-            header: 1,
-            defval: "",
-            raw: true
-        }
-    );
-
+    const worksheet = panel.workbook.Sheets[$(prefix + "Sheet").value];
+    panel.rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "", raw: true });
     panel.selectedRange = null;
-
     renderPreview(prefix);
-
     updateRangeInfo(prefix);
-
 }
 
-
-// ======================================
-// 6. 엑셀 미리보기 생성
-// ======================================
-
+// ---------- 미리보기 ----------
 function renderPreview(prefix) {
-
     const panel = panels[prefix];
-
-    const container = document.getElementById(
-        prefix + "Preview"
-    );
-
+    const container = $(prefix + "Preview");
     const rows = panel.rows;
-
-    const rowCount = Math.min(
-        rows.length,
-        panel.maxRows
-    );
+    const rowCount = Math.min(rows.length, panel.maxRows);
 
     let maxCol = 0;
-
     rows.slice(0, rowCount).forEach(row => {
-        maxCol = Math.max(
-            maxCol,
-            Math.min(row.length, panel.maxCols)
-        );
+        maxCol = Math.max(maxCol, Math.min(row.length, panel.maxCols));
     });
 
     if (rowCount === 0 || maxCol === 0) {
-
-        container.innerHTML =
-            '<div style="padding:20px;color:#999">데이터가 없습니다.</div>';
-
+        container.innerHTML = '<div class="empty">데이터가 없습니다.</div>';
         return;
     }
 
-    let html = '<table class="preview-table"><thead><tr>';
-    html += '<th>행</th>';
-
-    for (let c = 0; c < maxCol; c++) {
-        html += `<th>${columnName(c)}</th>`;
-    }
-
+    let html = '<table class="preview-table"><thead><tr><th>행</th>';
+    for (let c = 0; c < maxCol; c++) html += `<th>${columnName(c)}</th>`;
     html += '</tr></thead><tbody>';
 
     for (let r = 0; r < rowCount; r++) {
-
         html += `<tr><th class="row-number">${r + 1}</th>`;
-
         for (let c = 0; c < maxCol; c++) {
-
-            const value = rows[r][c] ?? "";
-
-            const display = String(value)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;");
-
-            html += `
-                <td
-                    data-row="${r}"
-                    data-col="${c}"
-                    onpointerdown="startSelection('${prefix}', event)"
-                    onpointerenter="moveSelection('${prefix}', event)"
-                >${display}</td>
-            `;
-
+            const display = String(rows[r][c] ?? "")
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+            html += `<td data-row="${r}" data-col="${c}" onpointerdown="startSelection('${prefix}', event)" onpointerenter="moveSelection('${prefix}', event)">${display}</td>`;
         }
-
         html += '</tr>';
-
     }
-
-    html += '</tbody></table>';
-
-    container.innerHTML = html;
+    container.innerHTML = html + '</tbody></table>';
 
     if (rows.length > panel.maxRows) {
-
-        document.getElementById(
-            prefix + "Status"
-        ).textContent =
-            `미리보기는 최대 ${panel.maxRows}행까지 표시됩니다.`;
-
+        $(prefix + "Status").textContent = `미리보기는 최대 ${panel.maxRows}행까지 표시됩니다.`;
     }
-
     updateSelectionDisplay(prefix);
-
 }
 
-
-// ======================================
-// 7. 마우스 드래그 범위 선택
-// ======================================
-
+// ---------- 드래그 범위 선택 ----------
 function getCellPosition(event) {
-
     const cell = event.target.closest("td[data-row]");
-
-    if (!cell) return null;
-
-    return {
-        row: Number(cell.dataset.row),
-        col: Number(cell.dataset.col)
-    };
-
+    return cell ? { row: Number(cell.dataset.row), col: Number(cell.dataset.col) } : null;
 }
-
 
 function startSelection(prefix, event) {
-
-    const panel = panels[prefix];
-
     const position = getCellPosition(event);
-
     if (!position) return;
-
     event.preventDefault();
-
+    const panel = panels[prefix];
     panel.dragging = true;
-    panel.start = position;
-    panel.end = position;
-
+    panel.start = panel.end = position;
     updateSelectionDisplay(prefix);
-
 }
-
 
 function moveSelection(prefix, event) {
-
     const panel = panels[prefix];
-
     if (!panel.dragging) return;
-
     const position = getCellPosition(event);
-
     if (!position) return;
-
     panel.end = position;
-
     updateSelectionDisplay(prefix);
-
 }
 
-
-document.addEventListener("pointerup", () => {
-
-    Object.keys(panels).forEach(prefix => {
-
-        const panel = panels[prefix];
-
-        if (!panel.dragging) return;
-
-        panel.dragging = false;
-
-        const start = panel.start;
-        const end = panel.end;
-
-        if (!start || !end) return;
-
-        panel.selectedRange = {
-
-            startRow: Math.min(start.row, end.row),
-            endRow: Math.max(start.row, end.row),
-
-            startCol: Math.min(start.col, end.col),
-            endCol: Math.max(start.col, end.col)
-
-        };
-
-        updateSelectionDisplay(prefix);
-        updateColumnSelectors(prefix);
-
-    });
-
+const toRange = (a, b) => ({
+    startRow: Math.min(a.row, b.row), endRow: Math.max(a.row, b.row),
+    startCol: Math.min(a.col, b.col), endCol: Math.max(a.col, b.col)
 });
 
-
-// ======================================
-// 8. 선택 영역 표시
-// ======================================
+document.addEventListener("pointerup", () => {
+    Object.keys(panels).forEach(prefix => {
+        const panel = panels[prefix];
+        if (!panel.dragging) return;
+        panel.dragging = false;
+        if (!panel.start || !panel.end) return;
+        panel.selectedRange = toRange(panel.start, panel.end);
+        updateSelectionDisplay(prefix);
+        updateColumnSelectors(prefix);
+    });
+});
 
 function updateSelectionDisplay(prefix) {
-
     const panel = panels[prefix];
+    let current = panel.selectedRange;
+    if (panel.dragging && panel.start && panel.end) current = toRange(panel.start, panel.end);
 
-    const start = panel.start;
-    const end = panel.end;
-
-    const range = panel.selectedRange;
-
-    let current = range;
-
-    if (panel.dragging && start && end) {
-
-        current = {
-
-            startRow: Math.min(start.row, end.row),
-            endRow: Math.max(start.row, end.row),
-
-            startCol: Math.min(start.col, end.col),
-            endCol: Math.max(start.col, end.col)
-
-        };
-
-    }
-
-    const cells = document.querySelectorAll(
-        `#${prefix}Preview td[data-row]`
-    );
-
-    cells.forEach(cell => {
-
-        const r = Number(cell.dataset.row);
-        const c = Number(cell.dataset.col);
-
-        cell.classList.remove(
-            "selected",
-            "range-start"
-        );
-
+    document.querySelectorAll(`#${prefix}Preview td[data-row]`).forEach(cell => {
+        const r = Number(cell.dataset.row), c = Number(cell.dataset.col);
+        cell.classList.remove("selected", "range-start");
         if (!current) return;
-
-        if (
-            r >= current.startRow &&
-            r <= current.endRow &&
-            c >= current.startCol &&
-            c <= current.endCol
-        ) {
-
+        if (r >= current.startRow && r <= current.endRow && c >= current.startCol && c <= current.endCol) {
             cell.classList.add("selected");
-
         }
-
-        if (
-            r === current.startRow &&
-            c === current.startCol
-        ) {
-
-            cell.classList.add("range-start");
-
-        }
-
+        if (r === current.startRow && c === current.startCol) cell.classList.add("range-start");
     });
-
     updateRangeInfo(prefix, current);
-
 }
-
-
-// ======================================
-// 9. 범위 주소 표시
-// ======================================
 
 function updateRangeInfo(prefix, current) {
-
-    const panel = panels[prefix];
-
-    const range = current || panel.selectedRange;
-
-    const element = document.getElementById(
-        prefix + "Range"
-    );
-
-    if (!range) {
-
-        element.textContent = "선택된 범위: 없음";
-
-        return;
-    }
-
-    const startCell =
-        columnName(range.startCol) + (range.startRow + 1);
-
-    const endCell =
-        columnName(range.endCol) + (range.endRow + 1);
-
-    element.textContent =
-        "선택된 범위: " +
-        (startCell === endCell
-            ? startCell
-            : startCell + ":" + endCell);
-
+    const range = current || panels[prefix].selectedRange;
+    const element = $(prefix + "Range");
+    if (!range) { element.textContent = "선택된 범위: 없음"; return; }
+    const s = columnName(range.startCol) + (range.startRow + 1);
+    const e = columnName(range.endCol) + (range.endRow + 1);
+    element.textContent = "선택된 범위: " + (s === e ? s : s + ":" + e);
 }
 
-
-// ======================================
-// 10. 열 선택 목록
-// ======================================
-
+// ---------- 열 선택 목록 ----------
 function updateColumnSelectors(prefix) {
-
     const panel = panels[prefix];
-
     const range = panel.selectedRange;
-
     if (!range) return;
 
     const columns = [];
-
-    for (
-        let c = range.startCol;
-        c <= range.endCol;
-        c++
-    ) {
-
-        columns.push({
-            index: c,
-            name: columnName(c)
-        });
-
-    }
+    for (let c = range.startCol; c <= range.endCol; c++) columns.push({ index: c, name: columnName(c) });
 
     panel.roles.forEach((roleId, index) => {
-
-        const select = document.getElementById(roleId);
-
+        const select = $(roleId);
         const previous = select.value;
-
         select.innerHTML = "";
-
         columns.forEach(column => {
-
             const option = document.createElement("option");
-
             option.value = column.index;
             option.textContent = column.name + "열";
-
             select.appendChild(option);
-
         });
-
         select.disabled = false;
-
-        const canKeep = columns.some(
-            col => String(col.index) === previous
-        );
-
-        if (canKeep) {
-
-            select.value = previous;
-
-        } else if (columns[index]) {
-
-            select.value = columns[index].index;
-
-        }
-
+        if (columns.some(col => String(col.index) === previous)) select.value = previous;
+        else if (columns[index]) select.value = columns[index].index;
     });
-
 }
 
-
-// ======================================
-// 11. 선택한 범위에서 데이터 추출
-// ======================================
-
+// ---------- 데이터 추출 ----------
 function extractData(prefix) {
-
     const panel = panels[prefix];
-
     const range = panel.selectedRange;
-
     if (!range) {
-        throw new Error(
-            prefix === "grade"
-                ? "등급컷 데이터 범위를 선택하세요."
-                : "표준점수 분포 범위를 선택하세요."
-        );
+        throw new Error(prefix === "grade" ? "등급컷 데이터 범위를 선택하세요." : "표준점수 분포 범위를 선택하세요.");
     }
 
-    const columnA = Number(
-        document.getElementById(panel.roles[0]).value
-    );
-
-    const columnB = Number(
-        document.getElementById(panel.roles[1]).value
-    );
-
-    if (
-        !Number.isInteger(columnA) ||
-        !Number.isInteger(columnB) ||
-        columnA === columnB
-    ) {
+    const columnA = Number($(panel.roles[0]).value);
+    const columnB = Number($(panel.roles[1]).value);
+    if (!Number.isInteger(columnA) || !Number.isInteger(columnB) || columnA === columnB) {
         throw new Error("서로 다른 두 열을 지정해야 합니다.");
     }
 
     const result = [];
-
-    for (
-        let r = range.startRow;
-        r <= range.endRow;
-        r++
-    ) {
-
+    for (let r = range.startRow; r <= range.endRow; r++) {
         const row = panel.rows[r] || [];
-
-        const a = row[columnA];
-        const b = row[columnB];
-
-        const valueA = parseNumber(a);
-        const valueB = parseNumber(b);
-
-        if (
-            Number.isFinite(valueA) &&
-            Number.isFinite(valueB)
-        ) {
-
-            result.push({
-                a: valueA,
-                b: valueB
-            });
-
-        }
-
+        const a = parseNumber(row[columnA]), b = parseNumber(row[columnB]);
+        if (Number.isFinite(a) && Number.isFinite(b)) result.push({ a, b });
     }
-
-    if (result.length === 0) {
-        throw new Error("선택한 범위에서 숫자 데이터를 찾지 못했습니다.");
-    }
-
+    if (result.length === 0) throw new Error("선택한 범위에서 숫자 데이터를 찾지 못했습니다.");
     return result;
-
 }
 
-
-// ======================================
-// 12. 분석 실행
-// ======================================
-
+// ---------- 분석 실행 ----------
 function runAnalysis() {
-
-    const status = document.getElementById(
-        "analysisStatus"
-    );
-
+    const status = $("analysisStatus");
     try {
-
-        if (
-            !panels.grade.workbook ||
-            !panels.distribution.workbook
-        ) {
-
+        if (!panels.grade.workbook || !panels.distribution.workbook) {
             throw new Error("두 엑셀 파일을 모두 업로드하세요.");
-
         }
 
-        // 등급컷 자료 추출
         const gradeRaw = extractData("grade");
-
-        // 분포 자료 추출
         const distributionRaw = extractData("distribution");
 
-        // 등급컷 정리
         const grades = gradeRaw
-            .map(row => ({
-                grade: row.a,
-                score: row.b
-            }))
-            .filter(row =>
-                Number.isInteger(row.grade) &&
-                row.grade >= 1 &&
-                row.grade <= 8
-            )
+            .map(row => ({ grade: row.a, score: row.b }))
+            .filter(row => Number.isInteger(row.grade) && row.grade >= 1 && row.grade <= 8)
             .sort((a, b) => a.grade - b.grade);
+        if (grades.length === 0) throw new Error("유효한 1~8등급 자료가 없습니다.");
 
-        if (grades.length === 0) {
-            throw new Error("유효한 1~8등급 자료가 없습니다.");
-        }
-
-        // 표준점수 분포 정리
         const countMap = new Map();
-
         distributionRaw.forEach(row => {
-
-            const score = row.a;
-            const count = row.b;
-
-            if (
-                !Number.isInteger(score) ||
-                !Number.isInteger(count) ||
-                count < 0
-            ) {
-                return;
-            }
-
-            countMap.set(
-                score,
-                (countMap.get(score) || 0) + count
-            );
-
+            if (!Number.isInteger(row.a) || !Number.isInteger(row.b) || row.b < 0) return;
+            countMap.set(row.a, (countMap.get(row.a) || 0) + row.b);
         });
 
-        const distribution = Array.from(
-            countMap.entries()
-        )
-        .map(([score, count]) => ({
-            score,
-            count
-        }))
-        .sort((a, b) => b.score - a.score);
+        const distribution = Array.from(countMap.entries())
+            .map(([score, count]) => ({ score, count }))
+            .sort((a, b) => b.score - a.score);
+        if (distribution.length < 2) throw new Error("유효한 표준점수 분포가 부족합니다.");
 
-        if (distribution.length < 2) {
-            throw new Error("유효한 표준점수 분포가 부족합니다.");
-        }
+        const total = distribution.reduce((sum, row) => sum + row.count, 0);
+        if (total <= 0) throw new Error("전체 인원수가 0입니다.");
 
-        const total = distribution.reduce(
-            (sum, row) => sum + row.count,
-            0
-        );
+        const maxScore = Math.max(...distribution.map(row => row.score));
+        const minScore = Math.min(...distribution.map(row => row.score));
+        if (maxScore === minScore) throw new Error("표준점수의 최댓값과 최솟값이 같습니다.");
 
-        if (total <= 0) {
-            throw new Error("전체 인원수가 0입니다.");
-        }
-
-        const maxScore = Math.max(
-            ...distribution.map(row => row.score)
-        );
-
-        const minScore = Math.min(
-            ...distribution.map(row => row.score)
-        );
-
-        if (maxScore === minScore) {
-            throw new Error("표준점수의 최댓값과 최솟값이 같습니다.");
-        }
-
-        // 표준점수 평균
-        const mean = distribution.reduce(
-            (sum, row) =>
-                sum + row.score * row.count,
-            0
-        ) / total;
-
-        // 표준점수 표준편차
-        const variance = distribution.reduce(
-            (sum, row) =>
-                sum +
-                Math.pow(row.score - mean, 2) * row.count,
-            0
-        ) / total;
-
+        const mean = distribution.reduce((sum, row) => sum + row.score * row.count, 0) / total;
+        const variance = distribution.reduce((sum, row) => sum + Math.pow(row.score - mean, 2) * row.count, 0) / total;
         const std = Math.sqrt(variance);
 
-        // ==================================
         // 양 끝점 기반 역추정
-        // ==================================
+        const maxRaw = 50, minRaw = 0;
+        const rawStd = 10 * (maxRaw - minRaw) / (maxScore - minScore);
+        const rawMean = maxRaw - (maxScore - 50) * rawStd / 10;
 
-        const maxRaw = 50;
-        const minRaw = 0;
-
-        const rawStd =
-            10 * (maxRaw - minRaw) /
-            (maxScore - minScore);
-
-        const rawMean =
-            maxRaw - (maxScore - 50) *
-            rawStd / 10;
-
-        // ==================================
-        // 결과 출력
-        // ==================================
-
-        document.getElementById("total").textContent =
-            total.toLocaleString() + "명";
-
-        document.getElementById("mean").textContent =
-            mean.toFixed(3);
-
-        document.getElementById("std").textContent =
-            std.toFixed(3);
-
-        document.getElementById("rawMean").textContent =
-            rawMean.toFixed(3);
-
-        document.getElementById("rawStd").textContent =
-            rawStd.toFixed(3);
+        $("total").textContent = total.toLocaleString() + "명";
+        $("mean").textContent = mean.toFixed(3);
+        $("std").textContent = std.toFixed(3);
+        $("rawMean").textContent = rawMean.toFixed(3);
+        $("rawStd").textContent = rawStd.toFixed(3);
 
         // 등급컷
-        const gradeTable =
-            document.getElementById("gradeTable");
-
-        gradeTable.innerHTML = "";
-
-        grades.forEach(row => {
-
-            const raw =
-                rawMean +
-                (row.score - 50) * rawStd / 10;
-
-            const rounded =
-                Math.floor(raw + 0.5);
-
-            gradeTable.innerHTML += `
-                <tr>
-                    <td>${row.grade}등급</td>
-                    <td>${row.score}</td>
-                    <td>${raw.toFixed(3)}</td>
-                    <td class="highlight">${rounded}점</td>
-                </tr>
-            `;
-
-        });
+        const cutSet = new Set();
+        $("gradeTable").innerHTML = grades.map(row => {
+            const raw = rawMean + (row.score - 50) * rawStd / 10;
+            const rounded = Math.floor(raw + 0.5);
+            cutSet.add(rounded);
+            return `<tr><td>${row.grade}등급</td><td>${row.score}</td><td>${raw.toFixed(3)}</td><td class="highlight">${rounded}점</td></tr>`;
+        }).join("");
 
         // 원점수별 표준점수
-        const conversionTable =
-            document.getElementById("conversionTable");
-
-        conversionTable.innerHTML = "";
-
+        let chips = "";
         for (let raw = 50; raw >= 0; raw--) {
-
-            const standard = Math.floor(
-                50 + 10 * (raw - rawMean) / rawStd + 0.5
-            );
-
-            conversionTable.innerHTML += `
-                <tr>
-                    <td>${raw}점</td>
-                    <td>${standard}점</td>
-                </tr>
-            `;
-
+            const standard = Math.floor(50 + 10 * (raw - rawMean) / rawStd + 0.5);
+            chips += `<div class="chip${cutSet.has(raw) ? " hit" : ""}"><span>${raw}점</span><b>${standard}점</b></div>`;
         }
+        $("conversionTable").innerHTML = chips;
 
         // 표준점수 분포
-        const distributionTable =
-            document.getElementById("distributionTable");
-
-        distributionTable.innerHTML = "";
-
+        const maxRatio = Math.max(...distribution.map(row => row.count / total * 100));
         let cumulative = 0;
-
-        distribution.forEach(row => {
-
+        $("distributionTable").innerHTML = distribution.map(row => {
             cumulative += row.count;
+            const ratio = row.count / total * 100;
+            const width = maxRatio > 0 ? ratio / maxRatio * 100 : 0;
+            return `<tr><td>${row.score}</td><td class="num">${row.count.toLocaleString()}</td><td class="num">${cumulative.toLocaleString()}</td>` +
+                `<td><div class="ratio"><b><i style="width:${width.toFixed(1)}%"></i></b><span>${ratio.toFixed(2)}%</span></div></td></tr>`;
+        }).join("");
 
-            const ratio =
-                row.count / total * 100;
+        $("resultEmpty").style.display = "none";
+        $("resultBody").style.display = "block";
+        status.innerHTML = '<span class="success">분석이 완료되었습니다.</span>';
+        $("resultZone").scrollIntoView({ behavior: "smooth" });
 
-            distributionTable.innerHTML += `
-                <tr>
-                    <td>${row.score}</td>
-                    <td>${row.count.toLocaleString()}</td>
-                    <td>${cumulative.toLocaleString()}</td>
-                    <td>${ratio.toFixed(2)}%</td>
-                </tr>
-            `;
-
-        });
-
-        document.getElementById("results").style.display =
-            "block";
-
-        status.innerHTML =
-            '<span class="success">분석이 완료되었습니다.</span>';
-
-        document.getElementById("results").scrollIntoView({
-            behavior: "smooth"
-        });
-
-    } catch(error) {
-
-        status.innerHTML =
-            '<span class="error">' +
-            error.message +
-            '</span>';
-
+    } catch (error) {
+        status.innerHTML = '<span class="error">' + error.message + '</span>';
     }
-
 }
 
+// ---------- 초기화 ----------
+function resetAll() {
+    Object.keys(panels).forEach(prefix => {
+        const panel = panels[prefix];
+        Object.assign(panel, { workbook: null, rows: [], selectedRange: null, dragging: false, start: null, end: null });
 
-// ======================================
-// 13. 초기화
-// ======================================
+        $(prefix + "File").value = "";
+        $(prefix + "FileName").textContent = "선택된 파일 없음";
 
-setupUpload("grade");
-setupUpload("distribution");
+        const sheet = $(prefix + "Sheet");
+        sheet.innerHTML = "<option>파일을 먼저 선택하세요.</option>";
+        sheet.disabled = true;
 
+        $(prefix + "Preview").innerHTML = EMPTY_PREVIEW;
+        $(prefix + "Range").textContent = "선택된 범위: 없음";
+        $(prefix + "Status").textContent = "";
+
+        panel.roles.forEach(id => {
+            const select = $(id);
+            select.innerHTML = "";
+            select.disabled = true;
+        });
+    });
+
+    $("analysisStatus").textContent = "";
+    $("resultBody").style.display = "none";
+    $("resultEmpty").style.display = "block";
+    ["total", "mean", "std", "rawMean", "rawStd"].forEach(id => $(id).textContent = "-");
+    ["gradeTable", "conversionTable", "distributionTable"].forEach(id => $(id).innerHTML = "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ---------- 초기 상태 ----------
+["grade", "distribution"].forEach(prefix => {
+    $(prefix + "Preview").innerHTML = EMPTY_PREVIEW;
+    setupUpload(prefix);
+});
 </script>
-
 </body>
 </html>
