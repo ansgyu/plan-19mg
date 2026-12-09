@@ -237,7 +237,7 @@ h1{font-size:22px}
                         <tbody id="gradeTable"></tbody>
                     </table>
                 </div>
-                <p class="note">표준점수 컷을 선형으로 역산한 뒤 가장 가까운 정수 원점수로 반올림했습니다.</p>
+                <p class="note">표준점수 컷을 선형으로 역산한 뒤 탐구 영역의 배점 구조(2점 문항 10개, 3점 문항 10개)에 따라 가능한 원점수로 보정했습니다. 따라서 1점과 49점은 결과에서 제외됩니다.</p>
             </div>
 
             <div class="block">
@@ -620,16 +620,33 @@ function runAnalysis() {
         $("rawStd").textContent = rawStd.toFixed(3);
         $("modelName").textContent = "양 끝점 선형 역산";
 
+        // 탐구 영역 배점 구조: 2점 문항 10개 + 3점 문항 10개
+        // 가능한 원점수는 0점, 2~48점, 50점이며 1점과 49점은 불가능하다.
+        const allowedRawScores = [0, ...Array.from({ length: 47 }, (_, i) => i + 2), 50];
+
+        // 선형 역산값을 가장 가까운 실제 출제 가능 원점수로 보정한다.
+        // 두 점수까지의 거리가 같으면 기존 반올림과 같은 방향으로 높은 점수를 선택한다.
+        function nearestAllowedRawScore(value) {
+            return allowedRawScores.reduce((best, score) => {
+                const distance = Math.abs(score - value);
+                const bestDistance = Math.abs(best - value);
+                if (distance < bestDistance || (distance === bestDistance && score > best)) {
+                    return score;
+                }
+                return best;
+            }, allowedRawScores[0]);
+        }
+
         const cutSet = new Set();
         $("gradeTable").innerHTML = grades.map(row => {
             const raw = rawMean + (row.score - 50) * rawStd / 10;
-            const rounded = Math.floor(raw + 0.5);
+            const rounded = nearestAllowedRawScore(raw);
             cutSet.add(rounded);
             return `<tr><td>${row.grade}등급</td><td>${row.display || row.score}</td><td>${raw.toFixed(3)}</td><td class="highlight">${rounded}점</td></tr>`;
         }).join("");
 
         let chips = "";
-        for (let raw = 50; raw >= 0; raw--) {
+        for (const raw of [...allowedRawScores].reverse()) {
             const standard = Math.floor(50 + 10 * (raw - rawMean) / rawStd + 0.5);
             chips += `<div class="chip${cutSet.has(raw) ? " hit" : ""}"><span>${raw}점</span><b>${standard}점</b></div>`;
         }
@@ -645,7 +662,7 @@ function runAnalysis() {
                 `<td><div class="ratio"><b><i style="width:${width.toFixed(1)}%"></i></b><span>${ratio.toFixed(2)}%</span></div></td></tr>`;
         }).join("");
 
-        $("analysisStatus").innerHTML = '<span class="success">분석이 완료되었습니다.</span><br><span class="note">최고 표준점수를 원점수 50점, 최저 표준점수를 원점수 0점으로 대응한 기존 선형 역산 방식입니다. 실제 원점수와 표준점수의 대응 관계를 직접 확인한 결과는 아니므로 추정치로 활용하세요.</span>';
+        $("analysisStatus").innerHTML = '<span class="success">분석이 완료되었습니다.</span><br><span class="note">기존 양 끝점 선형 역산 방식을 유지하고, 탐구 영역의 배점 구조에 따라 가능한 원점수(0점, 2~48점, 50점)로 보정했습니다. 실제 원점수와 표준점수의 대응 관계를 직접 확인한 결과는 아니므로 추정치로 활용하세요.</span>';
         $("resultEmpty").style.display = "none";
         $("resultBody").style.display = "block";
         $("resultZone").scrollIntoView({ behavior: "smooth" });
