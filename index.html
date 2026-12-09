@@ -222,11 +222,10 @@ h1{font-size:22px}
                 <div class="stats">
                     <div class="stat"><div class="stat-label">추정 원점수 평균</div><div class="stat-value" id="rawMean">-</div></div>
                     <div class="stat"><div class="stat-label">추정 원점수 표준편차</div><div class="stat-value" id="rawStd">-</div></div>
-                    <div class="stat"><div class="stat-label">선택된 분포 모형</div><div class="stat-value" id="modelName" style="font-size:17px;line-height:33px">-</div></div>
+                    <div class="stat"><div class="stat-label">추정 방식</div><div class="stat-value" id="modelName" style="font-size:17px;line-height:33px">양 끝점 선형 역산</div></div>
                 </div>
-                <div class="stat" style="margin-top:12px"><div class="stat-label">모형 적합도 (BIC, 낮을수록 유리)</div><div class="stat-value" id="modelBic" style="font-size:18px">-</div></div>
                 <div class="warning-box">
-                    표준점수 분포를 재현하는 원점수 분포 모형을 통계적으로 선택한 결과입니다. 실제 원점수 자료가 없으므로 실제 등급컷과 일치한다고 보장할 수 없습니다. BIC는 모형 간 상대 비교 지표이며 원점수 추정 정확도를 직접 나타내지 않습니다.
+                    최고 표준점수와 최저 표준점수를 각각 원점수 50점과 0점에 대응한 선형 역산 결과입니다. 실제 원점수와 표준점수의 대응 관계를 직접 확인한 결과는 아니므로 추정치로 활용하세요.
                 </div>
             </div>
 
@@ -238,7 +237,7 @@ h1{font-size:22px}
                         <tbody id="gradeTable"></tbody>
                     </table>
                 </div>
-                <p class="note">연속 역산값과 정수 원점수 검증 결과를 함께 표시합니다. * 표시는 정수 원점수 변환에서 등급컷 경계를 정확히 재현하지 못한 경우입니다.</p>
+                <p class="note">표준점수 컷을 선형으로 역산한 뒤 가장 가까운 정수 원점수로 반올림했습니다.</p>
             </div>
 
             <div class="block">
@@ -568,219 +567,7 @@ function extractGrades() {
     return grades;
 }
 
-// ---------- 통계 모형 유틸리티 ----------
-function logGamma(z) {
-    const coefficients = [
-        676.5203681218851, -1259.1392167224028, 771.3234287776531,
-        -176.6150291621406, 12.507343278686905, -0.13857109526572012,
-        9.984369578019572e-6, 1.5056327351493116e-7
-    ];
-    if (z < 0.5) return Math.log(Math.PI) - Math.log(Math.sin(Math.PI * z)) - logGamma(1 - z);
-    z -= 1;
-    let x = 0.99999999999980993;
-    for (let i = 0; i < coefficients.length; i++) x += coefficients[i] / (z + i + 1);
-    const t = z + coefficients.length - 0.5;
-    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
-}
-
-function logBeta(a, b) {
-    return logGamma(a) + logGamma(b) - logGamma(a + b);
-}
-
-function normalizeProbabilities(values) {
-    const total = values.reduce((sum, value) => sum + value, 0);
-    if (!Number.isFinite(total) || total <= 0) throw new Error("원점수 분포 모형을 계산하지 못했습니다.");
-    return values.map(value => value / total);
-}
-
-function binomialPMF(n, p) {
-    const logs = Array.from({ length: n + 1 }, (_, x) =>
-        logGamma(n + 1) - logGamma(x + 1) - logGamma(n - x + 1) +
-        x * Math.log(p) + (n - x) * Math.log1p(-p)
-    );
-    const maxLog = Math.max(...logs);
-    return normalizeProbabilities(logs.map(value => Math.exp(value - maxLog)));
-}
-
-function betaBinomialPMF(n, alpha, beta, tilt = 0) {
-    const logs = Array.from({ length: n + 1 }, (_, x) => {
-        const base = logGamma(n + 1) - logGamma(x + 1) - logGamma(n - x + 1) +
-            logBeta(x + alpha, n - x + beta) - logBeta(alpha, beta);
-        // tilt는 원점수의 좌우 비대칭을 추가로 조절하는 지수 기울기 매개변수
-        return base + tilt * ((x - n / 2) / (n / 2));
-    });
-    const maxLog = Math.max(...logs);
-    return normalizeProbabilities(logs.map(value => Math.exp(value - maxLog)));
-}
-
-function getRawMoments(probabilities) {
-    const mean = probabilities.reduce((sum, probability, x) => sum + x * probability, 0);
-    const variance = probabilities.reduce((sum, probability, x) => sum + (x - mean) ** 2 * probability, 0);
-    return { mean, std: Math.sqrt(variance) };
-}
-
-function predictStandardDistribution(probabilities) {
-    const { mean, std } = getRawMoments(probabilities);
-    if (!Number.isFinite(std) || std <= 0) throw new Error("후보 모형의 원점수 표준편차가 유효하지 않습니다.");
-    const predicted = new Map();
-    probabilities.forEach((probability, rawScore) => {
-        const standardScore = Math.floor(50 + 10 * (rawScore - mean) / std + 0.5);
-        predicted.set(standardScore, (predicted.get(standardScore) || 0) + probability);
-    });
-    return { predicted, mean, std };
-}
-
-function calculateLogLikelihood(observed, predicted) {
-    let logLikelihood = 0;
-    for (const row of observed) {
-        const probability = Math.max(predicted.get(row.score) || 0, 1e-15);
-        logLikelihood += row.count * Math.log(probability);
-    }
-    return logLikelihood;
-}
-
-function evaluateCandidate(name, parameters, probabilities, parameterCount, observed, total) {
-    const transformed = predictStandardDistribution(probabilities);
-    const logLikelihood = calculateLogLikelihood(observed, transformed.predicted);
-    const bic = parameterCount * Math.log(total) - 2 * logLikelihood;
-    return {
-        name, parameters, probabilities,
-        mean: transformed.mean, std: transformed.std,
-        predicted: transformed.predicted, logLikelihood, bic, parameterCount
-    };
-}
-
-// ---------- 후보 모형 생성 및 적합 ----------
-function createCandidateModels(observed, total) {
-    const candidates = [];
-    const n = 50;
-
-    // 1) 이항분포: 대칭적인 기준 모형
-    for (let i = 15; i <= 85; i++) {
-        const p = i / 100;
-        candidates.push(evaluateCandidate(
-            "이항분포", { p }, binomialPMF(n, p), 1, observed, total
-        ));
-    }
-
-    // 2) 베타-이항분포: 분산과 비대칭을 유연하게 표현
-    const concentrations = [2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 160];
-    for (let i = 6; i <= 34; i++) {
-        const p = i / 40;
-        for (const concentration of concentrations) {
-            const alpha = p * concentration;
-            const beta = (1 - p) * concentration;
-            candidates.push(evaluateCandidate(
-                "베타-이항분포", { p, concentration, alpha, beta },
-                betaBinomialPMF(n, alpha, beta), 2, observed, total
-            ));
-        }
-    }
-
-    // 3) 기울기 보정 베타-이항분포: 추가 비대칭 매개변수 포함
-    const tilts = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5];
-    for (let i = 6; i <= 34; i++) {
-        const p = i / 40;
-        for (const concentration of concentrations) {
-            const alpha = p * concentration;
-            const beta = (1 - p) * concentration;
-            for (const tilt of tilts) {
-                candidates.push(evaluateCandidate(
-                    "기울기 보정 베타-이항분포", { p, concentration, tilt, alpha, beta },
-                    betaBinomialPMF(n, alpha, beta, tilt), 3, observed, total
-                ));
-            }
-        }
-    }
-
-    candidates.sort((a, b) => a.bic - b.bic);
-    return candidates;
-}
-
-function selectBestModel(observed, total) {
-    const candidates = createCandidateModels(observed, total);
-    if (!candidates.length || !Number.isFinite(candidates[0].bic)) {
-        throw new Error("적합한 원점수 분포 모형을 찾지 못했습니다.");
-    }
-    return { best: candidates[0], candidates: candidates.slice(0, 5) };
-}
-
-// ---------- 등급컷 추정 및 정수 점수 검증 ----------
-function estimateRawGradeCuts(grades, model) {
-    return grades.map(row => {
-        const continuous = model.mean + ((row.score - 50) / 10) * model.std;
-        const targetStandard = row.score;
-        const validScores = [];
-        for (let raw = 0; raw <= 50; raw++) {
-            const predictedStandard = Math.floor(50 + 10 * (raw - model.mean) / model.std + 0.5);
-            if (predictedStandard >= targetStandard) validScores.push({ raw, predictedStandard });
-        }
-
-        // 컷 이상 표준점수를 처음 충족하는 원점수를 우선 사용
-        let selected = validScores.length
-            ? validScores[0]
-            : { raw: Math.max(0, Math.min(50, Math.floor(continuous + 0.5))), predictedStandard: null };
-        const exactBoundaryExists = validScores.length > 0 &&
-            (selected.raw === 0 || Math.floor(50 + 10 * (selected.raw - 1 - model.mean) / model.std + 0.5) < targetStandard);
-
-        return {
-            grade: row.grade,
-            standard: row.score,
-            display: row.display || String(row.score),
-            continuous,
-            raw: selected.raw,
-            predictedStandard: selected.predictedStandard,
-            verified: exactBoundaryExists
-        };
-    });
-}
-
-// ---------- 결과 렌더링 ----------
-function renderAnalysisResult(grades, distribution, total, mean, std, model, cuts, topModels) {
-    $("total").textContent = total.toLocaleString() + "명";
-    $("mean").textContent = mean.toFixed(3);
-    $("std").textContent = std.toFixed(3);
-    $("rawMean").textContent = model.mean.toFixed(3);
-    $("rawStd").textContent = model.std.toFixed(3);
-    $("modelName").textContent = model.name;
-    $("modelBic").textContent = model.bic.toFixed(2);
-
-    const cutSet = new Set(cuts.map(row => row.raw));
-    $("gradeTable").innerHTML = cuts.map(row => {
-        const check = row.verified ? "" : " <span title='정수 원점수에서 등급컷 조건을 정확히 재현하지 못함'>*</span>";
-        return `<tr><td>${row.grade}등급</td><td>${row.display || row.standard}</td><td>${row.continuous.toFixed(3)}</td><td class="highlight">${row.raw}점${check}</td></tr>`;
-    }).join("");
-
-    let chips = "";
-    for (let raw = 50; raw >= 0; raw--) {
-        const standard = Math.floor(50 + 10 * (raw - model.mean) / model.std + 0.5);
-        chips += `<div class="chip${cutSet.has(raw) ? " hit" : ""}"><span>${raw}점</span><b>${standard}점</b></div>`;
-    }
-    $("conversionTable").innerHTML = chips;
-
-    const maxRatio = Math.max(...distribution.map(row => row.count / total * 100));
-    let cumulative = 0;
-    $("distributionTable").innerHTML = distribution.map(row => {
-        cumulative += row.count;
-        const ratio = row.count / total * 100;
-        const width = maxRatio > 0 ? ratio / maxRatio * 100 : 0;
-        return `<tr><td>${row.score}</td><td class="num">${row.count.toLocaleString()}</td><td class="num">${cumulative.toLocaleString()}</td>` +
-            `<td><div class="ratio"><b><i style="width:${width.toFixed(1)}%"></i></b><span>${ratio.toFixed(2)}%</span></div></td></tr>`;
-    }).join("");
-
-    const modelSummary = topModels.map((item, index) =>
-        `${index + 1}. ${item.name}: BIC ${item.bic.toFixed(2)}`
-    ).join(" / ");
-    const unverifiedCount = cuts.filter(row => !row.verified).length;
-    const notes = [
-        `상위 모형 비교: ${modelSummary}`,
-        "BIC는 표준점수 분포에 대한 상대적 적합도이며 원점수 컷의 정확도를 보장하지 않습니다."
-    ];
-    if (unverifiedCount) notes.push(`* 표시된 ${unverifiedCount}개 등급은 정수 원점수 변환에서 컷 경계를 정확히 재현하지 못했습니다.`);
-    $("analysisStatus").innerHTML = `<span class="success">분석이 완료되었습니다.</span><br><span class="note">${notes.join("<br>")}</span>`;
-}
-
-// ---------- 분석 실행 ----------
+// ---------- 기존 선형 양 끝점 역산 방식 ----------
 function runAnalysis() {
     const status = $("analysisStatus");
     try {
@@ -803,28 +590,62 @@ function runAnalysis() {
             if (!Number.isInteger(row.a) || !Number.isInteger(row.b) || row.b < 0) return;
             countMap.set(row.a, (countMap.get(row.a) || 0) + row.b);
         });
+
         const distribution = Array.from(countMap.entries())
             .map(([score, count]) => ({ score, count }))
             .filter(row => row.count > 0)
             .sort((a, b) => b.score - a.score);
-
         if (distribution.length < 2) throw new Error("유효한 표준점수 분포가 부족합니다.");
+
         const total = distribution.reduce((sum, row) => sum + row.count, 0);
         if (!Number.isSafeInteger(total) || total <= 0) throw new Error("전체 인원수가 유효하지 않습니다.");
 
-        const minScore = Math.min(...distribution.map(row => row.score));
         const maxScore = Math.max(...distribution.map(row => row.score));
+        const minScore = Math.min(...distribution.map(row => row.score));
         if (maxScore === minScore) throw new Error("표준점수의 최댓값과 최솟값이 같습니다.");
 
         const mean = distribution.reduce((sum, row) => sum + row.score * row.count, 0) / total;
         const variance = distribution.reduce((sum, row) => sum + (row.score - mean) ** 2 * row.count, 0) / total;
         const std = Math.sqrt(variance);
-        if (!Number.isFinite(std) || std <= 0) throw new Error("표준점수 표준편차가 유효하지 않습니다.");
 
-        const { best, candidates } = selectBestModel(distribution, total);
-        const cuts = estimateRawGradeCuts(grades, best);
-        renderAnalysisResult(grades, distribution, total, mean, std, best, cuts, candidates);
+        // 기존 방식: 최고 표준점수=원점수 50점, 최저 표준점수=원점수 0점으로 선형 대응
+        const maxRaw = 50, minRaw = 0;
+        const rawStd = 10 * (maxRaw - minRaw) / (maxScore - minScore);
+        const rawMean = maxRaw - (maxScore - 50) * rawStd / 10;
 
+        $("total").textContent = total.toLocaleString() + "명";
+        $("mean").textContent = mean.toFixed(3);
+        $("std").textContent = std.toFixed(3);
+        $("rawMean").textContent = rawMean.toFixed(3);
+        $("rawStd").textContent = rawStd.toFixed(3);
+        $("modelName").textContent = "양 끝점 선형 역산";
+
+        const cutSet = new Set();
+        $("gradeTable").innerHTML = grades.map(row => {
+            const raw = rawMean + (row.score - 50) * rawStd / 10;
+            const rounded = Math.floor(raw + 0.5);
+            cutSet.add(rounded);
+            return `<tr><td>${row.grade}등급</td><td>${row.display || row.score}</td><td>${raw.toFixed(3)}</td><td class="highlight">${rounded}점</td></tr>`;
+        }).join("");
+
+        let chips = "";
+        for (let raw = 50; raw >= 0; raw--) {
+            const standard = Math.floor(50 + 10 * (raw - rawMean) / rawStd + 0.5);
+            chips += `<div class="chip${cutSet.has(raw) ? " hit" : ""}"><span>${raw}점</span><b>${standard}점</b></div>`;
+        }
+        $("conversionTable").innerHTML = chips;
+
+        const maxRatio = Math.max(...distribution.map(row => row.count / total * 100));
+        let cumulative = 0;
+        $("distributionTable").innerHTML = distribution.map(row => {
+            cumulative += row.count;
+            const ratio = row.count / total * 100;
+            const width = maxRatio > 0 ? ratio / maxRatio * 100 : 0;
+            return `<tr><td>${row.score}</td><td class="num">${row.count.toLocaleString()}</td><td class="num">${cumulative.toLocaleString()}</td>` +
+                `<td><div class="ratio"><b><i style="width:${width.toFixed(1)}%"></i></b><span>${ratio.toFixed(2)}%</span></div></td></tr>`;
+        }).join("");
+
+        $("analysisStatus").innerHTML = '<span class="success">분석이 완료되었습니다.</span><br><span class="note">최고 표준점수를 원점수 50점, 최저 표준점수를 원점수 0점으로 대응한 기존 선형 역산 방식입니다. 실제 원점수와 표준점수의 대응 관계를 직접 확인한 결과는 아니므로 추정치로 활용하세요.</span>';
         $("resultEmpty").style.display = "none";
         $("resultBody").style.display = "block";
         $("resultZone").scrollIntoView({ behavior: "smooth" });
@@ -860,7 +681,7 @@ function resetAll() {
     $("analysisStatus").textContent = "";
     $("resultBody").style.display = "none";
     $("resultEmpty").style.display = "block";
-    ["total", "mean", "std", "rawMean", "rawStd", "modelName", "modelBic"].forEach(id => $(id).textContent = "-");
+    ["total", "mean", "std", "rawMean", "rawStd", "modelName"].forEach(id => $(id).textContent = "-");
     ["gradeTable", "conversionTable", "distributionTable"].forEach(id => $(id).innerHTML = "");
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
