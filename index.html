@@ -46,6 +46,7 @@ select{padding:10px;border:1px solid #dce1ea;border-radius:8px;background:#fff;f
 .field label{font-size:13px;color:#666}
 .sheet-row{margin-top:16px}
 .mapping{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+.mapping.single{grid-template-columns:minmax(0,1fr)}
 .status{font-size:13px;color:var(--mut);margin-top:12px;min-height:1em}
 .success{color:#16834a}.error{color:#d33}
 .preview-info{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:18px 0 8px;font-size:13px;color:#666}
@@ -145,10 +146,10 @@ h1{font-size:22px}
             <div class="preview-info"><strong>엑셀 미리보기</strong><span>마우스를 드래그하여 영역을 선택하세요.</span></div>
             <div class="preview-wrap" id="gradePreview"></div>
             <div class="range-info" id="gradeRange">선택된 범위: 없음</div>
-            <div class="mapping">
-                <div class="field"><label>등급이 있는 열</label><select id="gradeColumn" disabled></select></div>
+            <div class="mapping single">
                 <div class="field"><label>표준점수가 있는 열</label><select id="gradeScoreColumn" disabled></select></div>
             </div>
+            <p class="note">선택한 범위의 1번째~9번째 행이 각각 1~9등급으로 처리됩니다.</p>
             <div class="status" id="gradeStatus"></div>
         </div>
 
@@ -265,7 +266,7 @@ const mkPanel = roles => ({
 });
 
 const panels = {
-    grade: mkPanel(["gradeColumn", "gradeScoreColumn"]),
+    grade: mkPanel(["gradeScoreColumn"]),
     distribution: mkPanel(["distributionScoreColumn", "distributionCountColumn"])
 };
 
@@ -481,6 +482,25 @@ function extractData(prefix) {
     return result;
 }
 
+// 선택 범위의 1~9번째 행 = 1~9등급
+function extractGrades() {
+    const panel = panels.grade;
+    const range = panel.selectedRange;
+    if (!range) throw new Error("등급컷 데이터 범위를 선택하세요.");
+
+    const col = Number($(panel.roles[0]).value);
+    if (!Number.isInteger(col)) throw new Error("표준점수가 있는 열을 지정하세요.");
+
+    const grades = [];
+    for (let i = 0; i < 9 && range.startRow + i <= range.endRow; i++) {
+        const row = panel.rows[range.startRow + i] || [];
+        const score = parseNumber(row[col]);
+        if (Number.isFinite(score)) grades.push({ grade: i + 1, score });
+    }
+    if (grades.length === 0) throw new Error("선택한 범위의 1~9번째 행에서 표준점수를 찾지 못했습니다.");
+    return grades;
+}
+
 // ---------- 분석 실행 ----------
 function runAnalysis() {
     const status = $("analysisStatus");
@@ -489,14 +509,8 @@ function runAnalysis() {
             throw new Error("두 엑셀 파일을 모두 업로드하세요.");
         }
 
-        const gradeRaw = extractData("grade");
+        const grades = extractGrades();
         const distributionRaw = extractData("distribution");
-
-        const grades = gradeRaw
-            .map(row => ({ grade: row.a, score: row.b }))
-            .filter(row => Number.isInteger(row.grade) && row.grade >= 1 && row.grade <= 8)
-            .sort((a, b) => a.grade - b.grade);
-        if (grades.length === 0) throw new Error("유효한 1~8등급 자료가 없습니다.");
 
         const countMap = new Map();
         distributionRaw.forEach(row => {
