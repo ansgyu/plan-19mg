@@ -534,6 +534,22 @@ function extractData(prefix) {
     return result;
 }
 
+// 등급컷 셀은 일반 숫자뿐 아니라 "37미만", "37 미만", "<37"도 허용한다.
+// 미만 표기는 계산 경계값을 숫자로 사용하되 원래 표기를 별도로 보존한다.
+function parseGradeCut(value) {
+    const numeric = parseNumber(value);
+    if (Number.isFinite(numeric)) return { score: numeric, display: String(value).trim(), exclusiveLower: false };
+    if (value === null || value === undefined) return null;
+
+    const text = String(value).replace(/,/g, "").replace(/\s+/g, "").trim();
+    const match = text.match(/^(?:<)?(\d+(?:\.\d+)?)(?:미만)?$/);
+    if (match && (text.startsWith("<") || text.endsWith("미만"))) {
+        const score = Number(match[1]);
+        if (Number.isFinite(score)) return { score, display: String(value).trim(), exclusiveLower: true };
+    }
+    return null;
+}
+
 // 선택 범위의 1~9번째 행 = 1~9등급
 function extractGrades() {
     const panel = panels.grade;
@@ -546,10 +562,9 @@ function extractGrades() {
     const grades = [];
     for (let i = 0; i < 9 && range.startRow + i <= range.endRow; i++) {
         const row = panel.rows[range.startRow + i] || [];
-        const score = parseNumber(row[col]);
-        if (Number.isFinite(score)) grades.push({ grade: i + 1, score });
+        const parsed = parseGradeCut(row[col]);
+        if (parsed) grades.push({ grade: i + 1, ...parsed });
     }
-    if (grades.length === 0) throw new Error("선택한 범위의 1~9번째 행에서 표준점수를 찾지 못했습니다.");
     return grades;
 }
 
@@ -711,6 +726,7 @@ function estimateRawGradeCuts(grades, model) {
         return {
             grade: row.grade,
             standard: row.score,
+            display: row.display || String(row.score),
             continuous,
             raw: selected.raw,
             predictedStandard: selected.predictedStandard,
@@ -732,7 +748,7 @@ function renderAnalysisResult(grades, distribution, total, mean, std, model, cut
     const cutSet = new Set(cuts.map(row => row.raw));
     $("gradeTable").innerHTML = cuts.map(row => {
         const check = row.verified ? "" : " <span title='정수 원점수에서 등급컷 조건을 정확히 재현하지 못함'>*</span>";
-        return `<tr><td>${row.grade}등급</td><td>${row.standard}</td><td>${row.continuous.toFixed(3)}</td><td class="highlight">${row.raw}점${check}</td></tr>`;
+        return `<tr><td>${row.grade}등급</td><td>${row.display || row.standard}</td><td>${row.continuous.toFixed(3)}</td><td class="highlight">${row.raw}점${check}</td></tr>`;
     }).join("");
 
     let chips = "";
