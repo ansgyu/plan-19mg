@@ -237,31 +237,7 @@ h1{font-size:22px}
                         <tbody id="gradeTable"></tbody>
                     </table>
                 </div>
-                <p class="note">표준점수 컷을 선형으로 역산한 뒤 탐구 영역의 배점 구조(2점 문항 10개, 3점 문항 10개)에 따라 가능한 원점수로 보정했습니다. 따라서 1점과 49점은 결과에서 제외됩니다.</p>
-            </div>
-
-            <div class="block">
-                <h3>내 원점수로 등급·백분위 확인</h3>
-                <div class="mapping">
-                    <div class="field">
-                        <label for="myRawScore">자신의 원점수 (0~50점)</label>
-                        <input id="myRawScore" type="number" min="0" max="50" step="1"
-                            inputmode="numeric" placeholder="원점수를 입력하세요."
-                            style="padding:11px 12px;border:1px solid #dce1ea;border-radius:8px;font-size:15px">
-                    </div>
-                    <div class="field" style="justify-content:end">
-                        <button type="button" id="myScoreButton" onclick="estimateMyScore()">예상 등급·백분위 확인</button>
-                    </div>
-                </div>
-                <div id="myScoreResult" style="display:none;margin-top:16px">
-                    <div class="stats">
-                        <div class="stat"><div class="stat-label">예상 표준점수</div><div class="stat-value" id="myStandardScore">-</div></div>
-                        <div class="stat"><div class="stat-label">예상 등급</div><div class="stat-value" id="myGrade">-</div></div>
-                        <div class="stat"><div class="stat-label">예상 백분위</div><div class="stat-value" id="myPercentile">-</div></div>
-                    </div>
-                    <div id="myScoreWarning"></div>
-                </div>
-                <p class="note">분석된 원점수-표준점수 추정 관계와 표준점수별 응시자 분포를 이용한 예상 결과입니다.</p>
+                <p class="note">표준점수 컷을 선형으로 역산한 뒤 탐구 영역의 배점 구조(2점 문항 10개, 3점 문항 10개)에 따라 가능한 원점수로 보정했습니다. 빈 등급은 블랭크로 표시하며 원점수 컷을 산출하지 않습니다.</p>
             </div>
 
             <div class="block">
@@ -289,7 +265,6 @@ h1{font-size:22px}
 <script>
 const $ = id => document.getElementById(id);
 const EMPTY_PREVIEW = '<div class="empty">엑셀 파일을 업로드하면 표가 표시됩니다.</div>';
-let currentAnalysis = null;
 
 const mkPanel = roles => ({
     workbook: null, rows: [], selectedRange: null,
@@ -584,10 +559,14 @@ function extractGrades() {
     if (!Number.isInteger(col)) throw new Error("표준점수가 있는 열을 지정하세요.");
 
     const grades = [];
-    for (let i = 0; i < 9 && range.startRow + i <= range.endRow; i++) {
+    for (let i = 0; i < 9; i++) {
         const row = panel.rows[range.startRow + i] || [];
         const parsed = parseGradeCut(row[col]);
-        if (parsed) grades.push({ grade: i + 1, ...parsed });
+        // 빈 셀도 등급 행 자체는 유지해 이후 등급 번호가 당겨지지 않도록 한다.
+        grades.push(parsed
+            ? { grade: i + 1, ...parsed, blank: false }
+            : { grade: i + 1, score: null, display: "블랭크", exclusiveLower: false, blank: true }
+        );
     }
     return grades;
 }
@@ -601,11 +580,16 @@ function runAnalysis() {
         }
 
         const grades = extractGrades();
+        const validGrades = grades.filter(row => !row.blank);
         const distributionRaw = extractData("distribution");
-        if (grades.length !== 9) throw new Error("1~9등급 표준점수 컷이 모두 필요합니다. 범위를 확인하세요.");
 
-        for (let i = 1; i < grades.length; i++) {
-            if (grades[i].score > grades[i - 1].score) {
+        if (validGrades.length < 2) {
+            throw new Error("유효한 등급컷이 2개 이상 필요합니다. 빈 등급을 제외하고 확인하세요.");
+        }
+
+        // 블랭크 등급은 비교에서 제외하고, 입력된 등급컷끼리만 순서를 검사한다.
+        for (let i = 1; i < validGrades.length; i++) {
+            if (validGrades[i].score > validGrades[i - 1].score) {
                 throw new Error("등급컷 표준점수는 등급이 높아질수록 같거나 낮아야 합니다. 입력 순서를 확인하세요.");
             }
         }
@@ -664,6 +648,10 @@ function runAnalysis() {
 
         const cutSet = new Set();
         $("gradeTable").innerHTML = grades.map(row => {
+            if (row.blank) {
+                return `<tr><td>${row.grade}등급</td><td class="muted">블랭크</td><td>—</td><td class="highlight">—</td></tr>`;
+            }
+
             const raw = rawMean + (row.score - 50) * rawStd / 10;
             const rounded = nearestAllowedRawScore(raw);
             cutSet.add(rounded);
@@ -677,15 +665,6 @@ function runAnalysis() {
         }
         $("conversionTable").innerHTML = chips;
 
-        // 원점수 입력 계산에 사용할 분석 결과를 보관한다.
-        currentAnalysis = {
-            rawMean, rawStd, grades, distribution, total, allowedRawScores,
-            nearestAllowedRawScore
-        };
-        $("myRawScore").value = "";
-        $("myScoreResult").style.display = "none";
-        $("myScoreWarning").innerHTML = "";
-
         const maxRatio = Math.max(...distribution.map(row => row.count / total * 100));
         let cumulative = 0;
         $("distributionTable").innerHTML = distribution.map(row => {
@@ -696,81 +675,16 @@ function runAnalysis() {
                 `<td><div class="ratio"><b><i style="width:${width.toFixed(1)}%"></i></b><span>${ratio.toFixed(2)}%</span></div></td></tr>`;
         }).join("");
 
-        $("analysisStatus").innerHTML = '<span class="success">분석이 완료되었습니다.</span><br><span class="note">기존 양 끝점 선형 역산 방식을 유지하고, 탐구 영역의 배점 구조에 따라 가능한 원점수(0점, 2~48점, 50점)로 보정했습니다. 실제 원점수와 표준점수의 대응 관계를 직접 확인한 결과는 아니므로 추정치로 활용하세요.</span>';
+        const blankGrades = grades.filter(row => row.blank).map(row => `${row.grade}등급`);
+        const blankNotice = blankGrades.length
+            ? ` 입력된 블랭크 등급(${blankGrades.join(", ")})은 원점수 컷을 산출하지 않았습니다.`
+            : "";
+        $("analysisStatus").innerHTML = '<span class="success">분석이 완료되었습니다.</span><br><span class="note">기존 양 끝점 선형 역산 방식을 유지하고, 탐구 영역의 배점 구조에 따라 가능한 원점수(0점, 2~48점, 50점)로 보정했습니다. 실제 원점수와 표준점수의 대응 관계를 직접 확인한 결과는 아니므로 추정치로 활용하세요.' + blankNotice + '</span>';
         $("resultEmpty").style.display = "none";
         $("resultBody").style.display = "block";
         $("resultZone").scrollIntoView({ behavior: "smooth" });
     } catch (error) {
         status.innerHTML = '<span class="error">' + error.message + '</span>';
-    }
-}
-
-// ---------- 입력 원점수의 예상 등급·백분위 ----------
-function estimateMyScore() {
-    const result = $("myScoreResult");
-    const warning = $("myScoreWarning");
-    warning.innerHTML = "";
-
-    if (!currentAnalysis) {
-        $("analysisStatus").innerHTML = '<span class="error">먼저 엑셀 자료 분석을 실행하세요.</span>';
-        return;
-    }
-
-    const raw = Number($("myRawScore").value);
-    if ($("myRawScore").value.trim() === "" || !Number.isInteger(raw) || raw < 0 || raw > 50) {
-        warning.innerHTML = '<div class="warning-box">원점수는 0점부터 50점까지의 정수로 입력하세요.</div>';
-        result.style.display = "block";
-        return;
-    }
-
-    const { rawMean, rawStd, grades, distribution, total } = currentAnalysis;
-    if (rawStd <= 0 || !Number.isFinite(rawStd)) {
-        warning.innerHTML = '<div class="warning-box">원점수-표준점수 변환값을 계산할 수 없습니다. 자료를 확인하세요.</div>';
-        result.style.display = "block";
-        return;
-    }
-
-    // 기존 분석에서 사용한 표준점수 변환식과 동일한 반올림 규칙을 적용한다.
-    const standard = Math.floor(50 + 10 * (raw - rawMean) / rawStd + 0.5);
-
-    // 등급컷은 1~9등급 순서로 비교한다. 해당 컷을 충족하는 첫 등급을 선택한다.
-    let grade = 9;
-    for (const row of grades) {
-        if (standard >= row.score) {
-            grade = row.grade;
-            break;
-        }
-    }
-
-    // 평가원 백분위 산식: (자신보다 낮은 점수 인원 + 동점자 인원/2) / 전체 인원 * 100
-    const lowerCount = distribution
-        .filter(row => row.score < standard)
-        .reduce((sum, row) => sum + row.count, 0);
-    const sameCount = distribution
-        .filter(row => row.score === standard)
-        .reduce((sum, row) => sum + row.count, 0);
-    const percentile = Math.floor(((lowerCount + sameCount / 2) / total) * 100 + 0.5);
-
-    $("myStandardScore").textContent = standard + "점";
-    $("myGrade").textContent = grade + "등급";
-    $("myPercentile").textContent = percentile;
-    result.style.display = "block";
-
-    // 추정 등급컷 원점수와 1점 이하 차이면 선형 역산 오차로 결과가 달라질 수 있음을 알린다.
-    const nearbyCuts = grades
-        .map(row => {
-            const estimatedRaw = rawMean + (row.score - 50) * rawStd / 10;
-            return { grade: row.grade, raw: estimatedRaw };
-        })
-        .filter(row => Math.abs(raw - row.raw) <= 1);
-
-    if (nearbyCuts.length) {
-        const details = nearbyCuts
-            .map(row => `${row.grade}등급컷 추정 원점수(${row.raw.toFixed(2)}점)와 ${Math.abs(raw - row.raw).toFixed(2)}점 차이`)
-            .join(", ");
-        warning.innerHTML = `<div class="warning-box"><strong>주의: 등급 추정 오차 가능성</strong><br>입력한 원점수가 ${details}입니다. 현재 변환은 최고·최저 표준점수를 기준으로 한 선형 역산이므로 실제 원점수와 표준점수의 대응 관계가 다를 수 있습니다. 특히 등급 경계 부근에서는 실제 등급이 예상과 달라질 가능성이 있습니다.</div>`;
-    } else {
-        warning.innerHTML = '<p class="note">입력 원점수가 추정 등급컷 원점수에서 1점 이내에 해당하지 않습니다. 다만 전체 변환이 추정치이므로 실제 성적과 차이가 날 수 있습니다.</p>';
     }
 }
 
@@ -799,10 +713,6 @@ function resetAll() {
     });
 
     $("analysisStatus").textContent = "";
-    currentAnalysis = null;
-    $("myRawScore").value = "";
-    $("myScoreResult").style.display = "none";
-    $("myScoreWarning").innerHTML = "";
     $("resultBody").style.display = "none";
     $("resultEmpty").style.display = "block";
     ["total", "mean", "std", "rawMean", "rawStd", "modelName"].forEach(id => $(id).textContent = "-");
